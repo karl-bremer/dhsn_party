@@ -1,0 +1,558 @@
+pack: erp-teil-3
+title: 'ERP Teil 3: SAP, Auswahl und Einführung, KI und APS'
+questions:
+- id: erp-teil-3-sap-gruender
+  type: set
+  prompt: Nenne die fünf SAP-Gründer
+  explanation: SAP wurde 1972 von fünf ehemaligen IBM-Mitarbeitern gegründet.
+  source: Teil 3, SAP-Unternehmensgeschichte
+  tags: [sap]
+  answers:
+  - label: Dietmar Hopp
+    aliases: [Hopp]
+    difficulty: 1
+  - label: Hasso Plattner
+    aliases: [Plattner]
+    difficulty: 1
+  - label: Klaus Tschira
+    aliases: [Tschira]
+    difficulty: 2
+  - label: Hans-Werner Hector
+    aliases: [Hector]
+    difficulty: 3
+  - label: Claus Wellenreuther
+    aliases: [Wellenreuther]
+    difficulty: 3
+- id: erp-teil-3-auswahl-fehler
+  type: set
+  prompt: Nenne häufige Fehler bei der Auswahl von ERP-Systemen
+  explanation: Viele Auswahlprojekte scheitern an unklaren Zielen, fehlenden Ressourcen und mangelnder Einbindung.
+  source: Teil 3, Kap. 5 Auswahl von ERP-Systemen
+  tags: [auswahl]
+  answers:
+  - label: Unklare Ziele
+    aliases: [fehlende Ziele, keine Zielsetzung, Zielsetzung unklar]
+    difficulty: 1
+  - label: Fehlende Ressourcen
+    aliases: [Ressourcenmangel, zu wenig Personal, zu wenig Zeit]
+    difficulty: 2
+  - label: Fehlende Prozessanalyse
+    aliases: [keine Prozessanalyse, Ist-Analyse fehlt, Ist-Analyse]
+    difficulty: 2
+  - label: Mitarbeiter nicht eingebunden
+    aliases: [fehlende Einbindung, Betroffene nicht beteiligt, Einbindung]
+    difficulty: 2
+  - label: Fehlendes Lastenheft
+    aliases: [kein Lastenheft, Pflichtenheft, Anforderungskatalog]
+    difficulty: 2
+  - label: Preis im Fokus
+    aliases: [nur Preis, Preisfixierung, Preis]
+    difficulty: 3
+  - label: Zu viele Anbieter
+    aliases: [zu große Auswahl, Anbieterflut]
+    difficulty: 4
+    optional: true
+- id: erp-teil-3-auswahlschritte
+  type: ordered
+  prompt: Nenne die Schritte der ERP-Auswahl in der richtigen Reihenfolge
+  explanation: Die Auswahl läuft von der Zielsetzung über Ist-Analyse und Lastenheft bis zur Vertragsverhandlung.
+  source: Teil 3, Kap. 5 Vorgehen bei der Auswahl
+  tags: [auswahl]
+  answers:
+  - label: Ziele festlegen
+    aliases: [Zielsetzung, Ziele definieren, Projektziele]
+    difficulty: 1
+  - label: Ist-Analyse
+    aliases: [Ist-Aufnahme, Prozessanalyse]
+    difficulty: 1
+  - label: Soll-Konzept
+    aliases: [Soll-Analyse, Sollprozesse]
+    difficulty: 2
+  - label: Lastenheft
+    aliases: [Anforderungskatalog, Lastenheft erstellen]
+    difficulty: 1
+  - label: Marktübersicht
+    aliases: [Anbieter suchen, Anbieterauswahl, Marktanalyse]
+    difficulty: 2
+  - label: Ausschreibung
+    aliases: [RFI, RFP, Angebote einholen, Anfrage]
+    difficulty: 2
+  - label: Präsentation
+    aliases: [Anbieterpräsentation, Demo, Workshop]
+    difficulty: 3
+  - label: Vertragsverhandlung
+    aliases: [Vertrag, Vertragsabschluss, Entscheidung]
+    difficulty: 2
+- id: erp-teil-3-projektphasen
+  type: ordered
+  prompt: Nenne die Phasen eines ERP-Einführungsprojekts in der richtigen Reihenfolge
+  explanation: Ein Einführungsprojekt geht von der Planung über Realisierung und Test bis zum Produktivbetrieb.
+  source: Teil 3, Kap. 6 Einführung von ERP-Systemen
+  tags: [einfuehrung]
+  answers:
+  - label: Projektvorbereitung
+    aliases: [Vorbereitung, Projektplanung, Planung]
+    difficulty: 2
+  - label: Konzeption
+    aliases: [Feinkonzept, Konzept, Fachkonzept, Business Blueprint]
+    difficulty: 2
+  - label: Realisierung
+    aliases: [Umsetzung, Customizing, Implementierung]
+    difficulty: 2
+  - label: Test
+    aliases: [Testen, Integrationstest, Systemtest]
+    difficulty: 1
+  - label: Schulung
+    aliases: [Anwenderschulung, Training]
+    difficulty: 2
+  - label: Datenübernahme
+    aliases: [Datenmigration, Migration]
+    difficulty: 2
+  - label: Go-Live
+    aliases: [Produktivstart, Produktivbetrieb, Inbetriebnahme]
+    difficulty: 1
+  - label: Betrieb und Support
+    aliases: [Support, Betrieb, Nachbetreuung, Hypercare]
+    difficulty: 2
+- id: erp-teil-3-ist-analyse-bereiche
+  type: set
+  prompt: Nenne Untersuchungsbereiche der Ist-Analyse
+  explanation: Die Ist-Analyse erfasst Organisation, Prozesse, Daten, Systeme und Mengengerüste.
+  source: Teil 3, Kap. 5 Ist-Analyse
+  tags: [auswahl]
+  answers:
+  - label: Organisation
+    aliases: [Aufbauorganisation, Organisationsstruktur]
+    difficulty: 1
+  - label: Geschäftsprozesse
+    aliases: [Prozesse, Abläufe, Ablauforganisation]
+    difficulty: 1
+  - label: Datenbestände
+    aliases: [Daten, Stammdaten, Datenmengen]
+    difficulty: 2
+  - label: Vorhandene IT
+    aliases: [IT-Landschaft, Systeme, Altsysteme, IT-Systeme]
+    difficulty: 2
+  - label: Mengengerüst
+    aliases: [Mengen, Mengengerüste, Anzahl Anwender]
+    difficulty: 3
+  - label: Schwachstellen
+    aliases: [Probleme, Stärken und Schwächen, Schwächen]
+    difficulty: 2
+- id: erp-teil-3-ist-analyse-methoden
+  type: set
+  prompt: Nenne Methoden zur Informationsbeschaffung bei der Ist-Analyse
+  explanation: Die Methoden reichen von Befragung und Beobachtung bis zur Dokumentenanalyse.
+  source: Teil 3, Kap. 5 Ist-Analyse
+  tags: [auswahl]
+  answers:
+  - label: Interview
+    aliases: [Befragung, Interviews, Experteninterview]
+    difficulty: 1
+  - label: Fragebogen
+    aliases: [schriftliche Befragung]
+    difficulty: 1
+  - label: Beobachtung
+    aliases: [Begehung, Beobachtungen]
+    difficulty: 2
+  - label: Dokumentenanalyse
+    aliases: [Dokumente, Unterlagen, Dokumentenauswertung]
+    difficulty: 2
+  - label: Workshop
+    aliases: [Workshops]
+    difficulty: 2
+  - label: Selbstaufschreibung
+    aliases: [Selbstaufnahme, Tagebuch]
+    difficulty: 3
+  - label: Multimomentaufnahme
+    aliases: [Multimoment, Multimomentverfahren]
+    difficulty: 4
+  - label: Mitarbeit
+    aliases: [Mitarbeitsmethode, Hospitation]
+    difficulty: 3
+- id: erp-teil-3-lastenheft
+  type: set
+  prompt: Nenne Gliederungspunkte eines Lastenhefts
+  explanation: Das Lastenheft beschreibt, was das System aus Sicht des Anwenders leisten soll.
+  source: Teil 3, Kap. 5 Lastenheft
+  tags: [auswahl]
+  answers:
+  - label: Unternehmensbeschreibung
+    aliases: [Firmenprofil, Unternehmensprofil, Unternehmen]
+    difficulty: 2
+  - label: Ziele
+    aliases: [Zielsetzung, Projektziele]
+    difficulty: 1
+  - label: Mengengerüst
+    aliases: [Mengen, Mengengerüste]
+    difficulty: 3
+  - label: Funktionale Anforderungen
+    aliases: [Funktionen, funktionale Anforderung, Funktionsanforderungen]
+    difficulty: 1
+  - label: Technische Anforderungen
+    aliases: [technische Rahmenbedingungen, Technik, IT-Anforderungen]
+    difficulty: 2
+  - label: Schnittstellen
+    aliases: [Schnittstellenanforderungen]
+    difficulty: 2
+  - label: Serviceanforderungen
+    aliases: [Service, Support, Serviceleistungen]
+    difficulty: 3
+  - label: Rahmenbedingungen
+    aliases: [Randbedingungen, Termine, Budget]
+    difficulty: 3
+- id: erp-teil-3-anbieterkriterien
+  type: set
+  prompt: Nenne Kriterien zur Bewertung von ERP-Anbietern
+  explanation: Bewertet werden Anbieter, Produkt und Leistungen anhand fester Kriterien.
+  source: Teil 3, Kap. 5 Anbieterbewertung
+  tags: [auswahl]
+  answers:
+  - label: Funktionsumfang
+    aliases: [Funktionalität, Funktionserfüllung, Funktionen]
+    difficulty: 1
+  - label: Branchenerfahrung
+    aliases: [Branchenkenntnis, Branchenlösung, Branche]
+    difficulty: 2
+  - label: Referenzen
+    aliases: [Referenzkunden, Referenz]
+    difficulty: 1
+  - label: Wirtschaftliche Stabilität
+    aliases: [Finanzkraft, Bonität, Stabilität]
+    difficulty: 2
+  - label: Kosten
+    aliases: [Preis, Lizenzkosten, TCO]
+    difficulty: 1
+  - label: Support
+    aliases: [Service, Kundenservice, Wartung]
+    difficulty: 2
+  - label: Zukunftssicherheit
+    aliases: [Weiterentwicklung, Produktstrategie, Investitionssicherheit]
+    difficulty: 2
+  - label: Technologie
+    aliases: [Architektur, Plattform, technische Basis]
+    difficulty: 2
+  - label: Usability
+    aliases: [Benutzerfreundlichkeit, Bedienbarkeit]
+    difficulty: 2
+  - label: Schnittstellen
+    aliases: [Integrationsfähigkeit, Integration]
+    difficulty: 3
+  - label: Implementierungsmethodik
+    aliases: [Projektmethodik, Vorgehensmodell, Einführungsmethodik]
+    difficulty: 4
+- id: erp-teil-3-upgrade-vorgehen
+  type: ordered
+  prompt: Nenne die Schritte eines ERP-Upgrades in der richtigen Reihenfolge
+  explanation: Ein Upgrade wird analysiert, geplant, getestet und erst danach produktiv gesetzt.
+  source: Teil 3, Kap. 6 Upgrade
+  tags: [einfuehrung]
+  answers:
+  - label: Analyse
+    aliases: [Bestandsaufnahme, Anforderungsanalyse, Ist-Analyse]
+    difficulty: 2
+  - label: Planung
+    aliases: [Upgradeplanung, Projektplanung]
+    difficulty: 1
+  - label: Testsystem
+    aliases: [Testsystem aufbauen, Testumgebung]
+    difficulty: 2
+  - label: Anpassungen
+    aliases: [Modifikationen, Eigenentwicklungen anpassen, Customizing anpassen]
+    difficulty: 3
+  - label: Test
+    aliases: [Testen, Abnahmetest, Regressionstest]
+    difficulty: 1
+  - label: Schulung
+    aliases: [Anwenderschulung, Training]
+    difficulty: 2
+  - label: Produktivsetzung
+    aliases: [Go-Live, Produktivstart, Livegang]
+    difficulty: 1
+- id: erp-teil-3-referenzkunden
+  type: set
+  prompt: Nenne Themen einer Referenzkundenbefragung
+  explanation: Referenzkunden berichten aus der Praxis über Anbieter, Projekt und Betrieb.
+  source: Teil 3, Kap. 5 Referenzkundenbefragung
+  tags: [auswahl]
+  answers:
+  - label: Projektverlauf
+    aliases: [Projekt, Einführungsprojekt, Verlauf]
+    difficulty: 2
+  - label: Termintreue
+    aliases: [Termine, Zeitplan, Einhaltung Termine]
+    difficulty: 2
+  - label: Budgettreue
+    aliases: [Kosten, Budget, Kostentreue]
+    difficulty: 2
+  - label: Funktionserfüllung
+    aliases: [Funktionsumfang, Funktionalität, Funktionen]
+    difficulty: 2
+  - label: Zufriedenheit
+    aliases: [Anwenderzufriedenheit, Kundenzufriedenheit]
+    difficulty: 1
+  - label: Supportqualität
+    aliases: [Support, Service, Servicequalität]
+    difficulty: 2
+  - label: Weiterempfehlung
+    aliases: [würde wieder wählen, Empfehlung]
+    difficulty: 3
+- id: erp-teil-3-projektbudget
+  type: set
+  prompt: Nenne Posten eines ERP-Projektbudgets
+  explanation: Das Projektbudget fasst einmalige und laufende Kosten der Einführung zusammen.
+  source: Teil 3, Kap. 6 Projektbudget
+  tags: [einfuehrung, kosten]
+  answers:
+  - label: Software
+    aliases: [Lizenzen, Softwarelizenzen, Lizenzkosten]
+    difficulty: 1
+  - label: Hardware
+    aliases: [Infrastruktur, Server]
+    difficulty: 1
+  - label: Beratung
+    aliases: [Berater, Beratungsleistungen, Implementierung]
+    difficulty: 1
+  - label: Schulung
+    aliases: [Training, Anwenderschulung]
+    difficulty: 1
+  - label: Interne Kosten
+    aliases: [Personal, interner Aufwand, Projektteam]
+    difficulty: 2
+- id: erp-teil-3-ki-arten
+  type: set
+  prompt: Nenne Arten von künstlicher Intelligenz
+  explanation: Der KI-Exkurs unterscheidet verschiedene KI-Arten nach Lernverfahren und Aufgabe.
+  source: Exkurs KI
+  tags: [ki]
+  answers:
+  - label: Maschinelles Lernen
+    aliases: [Machine Learning, ML]
+    difficulty: 1
+  - label: Deep Learning
+    aliases: [Tiefes Lernen, Neuronale Netze, DL]
+    difficulty: 2
+  - label: Generative KI
+    aliases: [Generative AI, GenAI, LLM, Large Language Model]
+    difficulty: 1
+  - label: Natural Language Processing
+    aliases: [NLP, Sprachverarbeitung, Textverarbeitung]
+    difficulty: 2
+  - label: Computer Vision
+    aliases: [Bilderkennung, maschinelles Sehen, Bildverarbeitung]
+    difficulty: 3
+  - label: Expertensysteme
+    aliases: [Expertensystem, regelbasierte Systeme]
+    difficulty: 3
+- id: erp-teil-3-ki-anwendungsgebiete
+  type: set
+  prompt: Nenne Anwendungsgebiete von KI im ERP-Umfeld
+  explanation: KI unterstützt ERP vor allem bei Prognosen, Automatisierung und Auswertung.
+  source: Exkurs KI
+  tags: [ki]
+  answers:
+  - label: Bedarfsprognose
+    aliases: [Absatzprognose, Prognose, Forecast, Vorhersage]
+    difficulty: 1
+  - label: Predictive Maintenance
+    aliases: [vorausschauende Wartung, Wartungsprognose]
+    difficulty: 2
+  - label: Lageroptimierung
+    aliases: [Bestandsoptimierung, Bestandsmanagement]
+    difficulty: 2
+  - label: Produktionsplanung
+    aliases: [Fertigungsplanung, Planung]
+    difficulty: 2
+  - label: Qualitätssicherung
+    aliases: [Qualitätskontrolle, Qualität]
+    difficulty: 2
+  - label: Belegverarbeitung
+    aliases: [Rechnungsverarbeitung, Dokumentenverarbeitung, Texterkennung, OCR]
+    difficulty: 2
+  - label: Chatbot
+    aliases: [Assistent, Sprachassistent, Copilot, digitaler Assistent]
+    difficulty: 1
+  - label: Kundenservice
+    aliases: [Support, Kundenbetreuung]
+    difficulty: 3
+- id: erp-teil-3-ki-reifegrade
+  type: ordered
+  prompt: Nenne die Reifegrade der KI-Nutzung in der richtigen Reihenfolge
+  explanation: Unternehmen entwickeln sich schrittweise von ersten Experimenten hin zu einer durchgängig KI-getriebenen Organisation.
+  source: Exkurs KI
+  tags: [ki]
+  answers:
+  - label: Bewusstsein
+    aliases: [Awareness, Sensibilisierung]
+    difficulty: 3
+  - label: Experimentieren
+    aliases: [Pilot, Pilotprojekte, Piloten, Erste Versuche]
+    difficulty: 3
+  - label: Einsatz
+    aliases: [Anwendung, Nutzung, Operationalisierung]
+    difficulty: 3
+  - label: Skalierung
+    aliases: [Ausweitung, Skalieren, Rollout]
+    difficulty: 3
+  - label: Transformation
+    aliases: [Durchdringung, KI-getrieben, Optimierung]
+    difficulty: 3
+- id: erp-teil-3-abas-ki-services
+  type: set
+  prompt: Nenne KI-Services, die abas ERP bereitstellt
+  explanation: Der Exkurs zeigt am Beispiel abas ERP, wie KI-Dienste im ERP-System genutzt werden können.
+  source: Exkurs KI
+  tags: [ki, abas]
+  answers:
+  - label: Texterkennung
+    aliases: [OCR, Belegerkennung, Dokumentenerkennung]
+    difficulty: 3
+  - label: Prognose
+    aliases: [Forecast, Bedarfsprognose, Vorhersage]
+    difficulty: 3
+  - label: Anomalieerkennung
+    aliases: [Ausreißererkennung, Anomalie]
+    difficulty: 4
+  - label: Klassifikation
+    aliases: [Klassifizierung, Kategorisierung]
+    difficulty: 4
+  - label: Sprachassistent
+    aliases: [Chatbot, Assistent, Sprachsteuerung]
+    difficulty: 3
+  - label: Empfehlung
+    aliases: [Empfehlungssystem, Recommender]
+    difficulty: 4
+- id: erp-teil-3-ki-funktionsweise
+  type: ordered
+  prompt: Nenne die Schritte beim Einsatz von KI-Modellen in der richtigen Reihenfolge
+  explanation: Daten werden gesammelt, ein Modell wird trainiert, getestet und anschließend produktiv genutzt.
+  source: Exkurs KI
+  tags: [ki]
+  answers:
+  - label: Daten sammeln
+    aliases: [Datenerfassung, Datenbeschaffung, Daten]
+    difficulty: 1
+  - label: Modell trainieren
+    aliases: [Training, Trainieren, Lernen]
+    difficulty: 1
+  - label: Modell testen
+    aliases: [Test, Validierung, Evaluierung, Testen]
+    difficulty: 2
+  - label: Anwenden
+    aliases: [Inferenz, Einsatz, Produktivbetrieb, Nutzung]
+    difficulty: 2
+- id: erp-teil-3-weg-erp-ki
+  type: ordered
+  prompt: Nenne die Schritte auf dem Weg zu einem ERP-System mit KI in der richtigen Reihenfolge
+  explanation: Zuerst werden Ziele und Daten geklärt, dann folgen Pilot, Betrieb und Ausbau.
+  source: Exkurs KI
+  tags: [ki]
+  answers:
+  - label: Ziele definieren
+    aliases: [Zielsetzung, Ziele, Use Case, Anwendungsfall]
+    difficulty: 2
+  - label: Daten prüfen
+    aliases: [Datenqualität, Datenbasis, Datenanalyse]
+    difficulty: 2
+  - label: Anbieter wählen
+    aliases: [Auswahl, Tool-Auswahl, Technologie wählen]
+    difficulty: 3
+  - label: Pilotprojekt
+    aliases: [Pilot, Proof of Concept, PoC]
+    difficulty: 2
+  - label: Mitarbeiter schulen
+    aliases: [Schulung, Training, Change Management]
+    difficulty: 3
+  - label: Produktivsetzung
+    aliases: [Einführung, Go-Live, Rollout]
+    difficulty: 2
+  - label: Ausbau
+    aliases: [Skalierung, Erweiterung, Weiterentwicklung]
+    difficulty: 3
+- id: erp-teil-3-aps-voraussetzungen
+  type: set
+  prompt: Nenne Voraussetzungen für den Einsatz eines APS
+  explanation: Ein APS braucht verlässliche Daten und klare Planungsgrundlagen.
+  source: Exkurs APS
+  tags: [aps]
+  answers:
+  - label: Stammdaten
+    aliases: [Stammdatenqualität, Datenqualität, Daten]
+    difficulty: 1
+  - label: Arbeitspläne
+    aliases: [Arbeitsplan, Arbeitsplandaten]
+    difficulty: 2
+  - label: Stücklisten
+    aliases: [Stückliste]
+    difficulty: 2
+  - label: Kapazitätsdaten
+    aliases: [Kapazitäten, Kapazität, Ressourcendaten]
+    difficulty: 2
+  - label: Rückmeldedaten
+    aliases: [Rückmeldungen, BDE-Daten, BDE]
+    difficulty: 3
+  - label: Aktuelle Aufträge
+    aliases: [Auftragsdaten, Aufträge, Auftragsbestand]
+    difficulty: 2
+  - label: Prioritätsregeln
+    aliases: [Planungsregeln, Regeln, Prioritäten]
+    difficulty: 3
+  - label: Schnittstelle zum ERP
+    aliases: [Schnittstelle, ERP-Anbindung, Anbindung]
+    difficulty: 2
+  - label: Qualifiziertes Personal
+    aliases: [Planer, Disponenten, Know-how, Mitarbeiter]
+    difficulty: 3
+- id: erp-teil-3-aps-sichten
+  type: set
+  prompt: Nenne Sichten der Planung in einem APS
+  explanation: Ein APS bietet unterschiedliche Sichten auf Aufträge, Ressourcen und Material.
+  source: Exkurs APS
+  tags: [aps]
+  answers:
+  - label: Auftragssicht
+    aliases: [Aufträge, Auftrag]
+    difficulty: 2
+  - label: Ressourcensicht
+    aliases: [Ressourcen, Maschinensicht, Kapazitätssicht]
+    difficulty: 2
+  - label: Materialsicht
+    aliases: [Material, Materialverfügbarkeit]
+    difficulty: 2
+  - label: Terminsicht
+    aliases: [Termine, Terminplanung, Kalender]
+    difficulty: 3
+  - label: Gantt-Diagramm
+    aliases: [Gantt, Plantafel, Balkenplan]
+    difficulty: 2
+  - label: Engpasssicht
+    aliases: [Engpass, Engpässe, Engpassanalyse]
+    difficulty: 3
+  - label: Kundensicht
+    aliases: [Kunden, Kundenauftrag]
+    difficulty: 3
+  - label: Lagersicht
+    aliases: [Lager, Bestandssicht, Bestand]
+    difficulty: 3
+  - label: Personalsicht
+    aliases: [Personal, Mitarbeiter, Schichtplan]
+    difficulty: 3
+- id: erp-teil-3-aps-vorgehen
+  type: ordered
+  prompt: Nenne die Schritte der Planung mit einem APS in der richtigen Reihenfolge
+  explanation: Das APS übernimmt Daten aus dem ERP, plant, prüft Engpässe und übergibt das Ergebnis zurück.
+  source: Exkurs APS
+  tags: [aps]
+  answers:
+  - label: Daten übernehmen
+    aliases: [Datenübernahme, Import, Daten laden, Daten aus ERP]
+    difficulty: 2
+  - label: Planen
+    aliases: [Planung, Planungslauf, Plan erstellen]
+    difficulty: 1
+  - label: Engpässe prüfen
+    aliases: [Engpassanalyse, Engpässe, Prüfen, Simulation]
+    difficulty: 2
+  - label: Ergebnis zurückgeben
+    aliases: [Rückgabe, Export, Rückmeldung an ERP, Freigabe]
+    difficulty: 2

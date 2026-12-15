@@ -1,0 +1,16 @@
+services:
+  lern-party:
+    build: .
+    container_name: lern-party
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Für git-Commits im content-Verzeichnis (dieses gehört dem Host-User, nicht dem Container-User)
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    volumes:
+      - ./data:/app/data          # Datenbank + Backups (NICHT löschen)
+      - ./content:/app/content    # Fragenpakete (YAML)
+    ports:
+      - "127.0.0.1:3000:3000"     # nur lokal; HTTPS macht der Reverse Proxy

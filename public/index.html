@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lern-Party</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand" data-t="appName"></span>
+    <span class="spacer"></span>
+    <span id="me" class="muted"></span>
+    <a id="admin-link" href="/admin" class="hidden" data-t="adminLink"></a>
+    <button id="logout" class="link hidden" data-t="logout"></button>
+  </header>
+
+  <main>
+    <!-- Anmeldung -->
+    <section id="screen-login" class="screen card narrow hidden">
+      <h1 data-t="loginTitle"></h1>
+      <!-- Schritt 1: gemeinsames Zugangspasswort -->
+      <form id="access-form" autocomplete="on">
+        <p class="muted" data-t="accessHint"></p>
+        <label><span data-t="accessPassword"></span>
+          <input id="login-access" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="access-error" class="error"></p>
+        <button type="submit" class="primary big" data-t="next"></button>
+      </form>
+      <!-- Schritt 2: Name (und bei Admins Admin-Passwort) -->
+      <form id="login-form" class="hidden" autocomplete="on">
+        <label><span data-t="username"></span>
+          <input id="login-name" type="text" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+          <small class="muted" data-t="usernameHint"></small>
+        </label>
+        <label id="login-admin-row" class="hidden"><span data-t="adminPassword"></span>
+          <input id="login-admin" type="password" autocomplete="off">
+        </label>
+        <p id="login-error" class="error"></p>
+        <div class="row">
+          <button type="button" id="login-back" class="link" data-t="back"></button>
+          <span class="spacer"></span>
+          <button type="submit" class="primary" data-t="loginButton"></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Hinweis Datenspeicherung -->
+    <section id="screen-disclaimer" class="screen card narrow hidden">
+      <h1 data-t="disclaimerTitle"></h1>
+      <div id="disclaimer-text"></div>
+      <button id="disclaimer-ok" class="primary" data-t="disclaimerOk"></button>
+    </section>
+
+    <!-- Menü -->
+    <section id="screen-menu" class="screen card narrow hidden">
+      <h1 data-t="menuTitle"></h1>
+      <button id="create-room" class="primary big" data-t="createRoom"></button>
+      <div class="or" data-t="or"></div>
+      <form id="join-form" class="row">
+        <input id="join-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" required>
+        <button type="submit" data-t="joinRoom"></button>
+      </form>
+      <p id="menu-error" class="error"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen hidden">
+      <div class="card">
+        <div class="row between wrap">
+          <h1><span data-t="room"></span> <span id="lobby-code" class="code"></span></h1>
+          <div class="row">
+            <button id="copy-link" data-t="copyLink"></button>
+            <button id="lobby-leave" class="link" data-t="leave"></button>
+          </div>
+        </div>
+        <h2><span data-t="players"></span> <span id="lobby-count" class="muted"></span></h2>
+        <ul id="lobby-members" class="members"></ul>
+      </div>
+      <div class="card">
+        <h2 data-t="settings"></h2>
+        <form id="settings-form" class="settings"></form>
+        <p id="settings-warning" class="warning hidden"></p>
+        <p id="lobby-info" class="muted"></p>
+        <p id="lobby-error" class="error"></p>
+        <button id="start-game" class="primary big hidden" data-t="start"></button>
+        <p id="wait-host" class="muted hidden" data-t="waitForHost"></p>
+      </div>
+    </section>
+
+    <!-- Spiel -->
+    <section id="screen-game" class="screen hidden">
+      <div class="card question-card">
+        <div class="row between wrap">
+          <span id="q-meta" class="muted"></span>
+          <span id="q-progress" class="badge"></span>
+        </div>
+        <h1 id="q-prompt"></h1>
+        <ol id="q-named" class="named"></ol>
+        <p id="q-status" class="status"></p>
+      </div>
+
+      <div id="circle" class="circle"></div>
+
+      <div class="card" id="turn-card">
+        <p id="turn-info" class="turn-info"></p>
+        <form id="answer-form" class="row">
+          <input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="100">
+          <button type="submit" class="primary" data-t="submit"></button>
+        </form>
+        <p id="feedback" class="feedback"></p>
+        <p id="spectator-info" class="muted hidden"></p>
+      </div>
+
+      <div id="host-controls" class="card host-controls hidden">
+        <button id="accept-btn" class="hidden"></button>
+        <label class="inline"><input id="pause-toggle" type="checkbox"> <span data-t="pauseAfterRound"></span></label>
+      </div>
+
+      <div id="ended" class="card hidden">
+        <h1 id="winner"></h1>
+        <div class="row">
+          <button id="again-btn" class="primary hidden" data-t="again"></button>
+          <button id="ended-leave" data-t="toMenu"></button>
+        </div>
+        <p id="ended-wait" class="muted hidden" data-t="waitForHostAgain"></p>
+      </div>
+
+      <div id="reveal" class="card hidden">
+        <div class="row between wrap">
+          <h2 id="reveal-title"></h2>
+          <span id="reveal-reason" class="muted"></span>
+        </div>
+        <ul id="reveal-answers" class="reveal-answers"></ul>
+        <p id="reveal-explanation"></p>
+        <p id="reveal-source" class="muted"></p>
+        <div id="reveal-bar" class="bar"><div></div></div>
+        <div id="paused-box" class="hidden">
+          <p class="paused" data-t="paused"></p>
+          <button id="resume-btn" class="primary hidden" data-t="resume"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-message" class="screen card narrow hidden">
+      <p id="message-text"></p>
+      <button id="message-reload" class="primary" data-t="reload"></button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="conn-banner" class="conn-banner hidden" data-t="reconnecting"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

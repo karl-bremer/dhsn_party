@@ -1,0 +1,2 @@
+# Tägliches Backup um 3:17 Uhr. Pfad anpassen, dann: crontab -e und Zeile einfügen.
+17 3 * * * cd /opt/lern-party && docker compose exec -T lern-party node src/cli/backup.ts >> /opt/lern-party/data/backup.log 2>&1

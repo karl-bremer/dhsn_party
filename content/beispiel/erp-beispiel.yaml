@@ -1,0 +1,89 @@
+# Beispielpaket: zeigt alle Möglichkeiten des Formats.
+# Prüfen mit:  npm run validate
+#
+# Felder pro Frage:
+#   id           Pflicht. Global eindeutig, nur a-z, 0-9 und Bindestrich. Nie mehr ändern (Statistik hängt daran).
+#   type         Pflicht. "set" (Menge, Reihenfolge egal) oder "ordered" (Reihenfolge zählt).
+#   prompt       Pflicht. Die Frage.
+#   answers      Pflicht. Liste der Antworten bzw. Schritte (bei "ordered" in der richtigen Reihenfolge).
+#   explanation  Optional. Ein Satz zum Verständnis, wird in der Auflösung gezeigt.
+#   source       Optional. Fundstelle im Skript (Kapitel, Folie).
+#   tags         Optional. Liste von Schlagworten für die spätere Auswertung.
+#
+# Felder pro Antwort:
+#   label        Pflicht. Kurz (1 bis 3 Wörter), so wie man es tippen würde.
+#   aliases      Optional. Weitere akzeptierte Schreibweisen: Abkürzungen, Englisch, Transaktionscodes, Synonyme.
+#   difficulty   Optional. 1 (leicht) bis 5 (schwer), Standard 3.
+#   optional     Optional. true = wird akzeptiert, ist aber für das Rundenende nicht nötig (nur bei "set").
+#   id           Optional. Wird sonst aus dem Label erzeugt. Nur setzen, wenn das Label sich ändern soll.
+#
+# Groß-/Kleinschreibung, Umlaute (ä/ae), Leerzeichen und Bindestriche spielen beim Vergleich keine Rolle.
+# Kleine Tippfehler werden toleriert (nicht bei sehr kurzen Begriffen wie "PO").
+
+pack: erp-beispiel
+title: ERP Beispiel
+questions:
+  - id: erp-beispiel-p2p
+    type: ordered
+    prompt: Nenne die Schritte von Procure-to-Pay in der richtigen Reihenfolge
+    explanation: Procure-to-Pay beschreibt den Beschaffungsprozess vom Bedarf bis zur Bezahlung des Lieferanten.
+    source: Beispiel
+    tags: [beschaffung, prozesse]
+    answers:
+      - { label: Bedarfsanforderung, aliases: [Bestellanforderung, BANF, purchase requisition, PR], difficulty: 2 }
+      - { label: Bestellung, aliases: [purchase order, PO, Einkaufsbestellung], difficulty: 1 }
+      - { label: Wareneingang, aliases: [goods receipt, GR, WE], difficulty: 2 }
+      - { label: Rechnungsprüfung, aliases: [invoice verification, Rechnungseingang, Logistik-Rechnungsprüfung, IV], difficulty: 3 }
+      - { label: Zahlung, aliases: [payment, Zahlungslauf, Zahlungsausgang], difficulty: 1 }
+
+  - id: erp-beispiel-o2c
+    type: ordered
+    prompt: Nenne die Schritte von Order-to-Cash in der richtigen Reihenfolge
+    explanation: Order-to-Cash beschreibt den Vertriebsprozess von der Kundenanfrage bis zum Zahlungseingang.
+    source: Beispiel
+    tags: [vertrieb, prozesse]
+    answers:
+      - { label: Kundenanfrage, aliases: [Anfrage, inquiry], difficulty: 3 }
+      - { label: Angebot, aliases: [quotation, Kundenangebot], difficulty: 2 }
+      - { label: Kundenauftrag, aliases: [Auftrag, sales order, Terminauftrag], difficulty: 1 }
+      - { label: Lieferung, aliases: [Auslieferung, delivery, Kommissionierung], difficulty: 2 }
+      - { label: Warenausgang, aliases: [goods issue, GI, WA], difficulty: 3 }
+      - { label: Faktura, aliases: [Rechnung, billing, Fakturierung, Ausgangsrechnung], difficulty: 2 }
+      - { label: Zahlungseingang, aliases: [payment, Zahlung, Zahlungseingang buchen], difficulty: 1 }
+
+  - id: erp-beispiel-stammdaten
+    type: set
+    prompt: Nenne Stammdatenobjekte in einem ERP-System
+    explanation: Stammdaten ändern sich selten und werden von vielen Prozessen gemeinsam genutzt.
+    source: Beispiel
+    tags: [stammdaten]
+    answers:
+      - { label: Kunde, aliases: [Debitor, customer, Kundenstamm], difficulty: 1 }
+      - { label: Lieferant, aliases: [Kreditor, vendor, supplier, Lieferantenstamm], difficulty: 1 }
+      - { label: Material, aliases: [Artikel, material master, Materialstamm, Produkt], difficulty: 1 }
+      - { label: Sachkonto, aliases: [GL account, Hauptbuchkonto, Sachkontenstamm], difficulty: 3 }
+      - { label: Mitarbeiter, aliases: [Personalstamm, employee, Personal], difficulty: 3 }
+      - { label: Geschäftspartner, aliases: [business partner, BP], difficulty: 2 }
+      - { label: Stückliste, aliases: [bill of materials, BOM], difficulty: 3 }
+      - { label: Arbeitsplan, aliases: [routing], difficulty: 4 }
+      - { label: Konditionen, aliases: [Preise, Konditionsstamm], difficulty: 4, optional: true }
+      - { label: Kostenstelle, aliases: [cost center], difficulty: 4, optional: true }
+
+  - id: erp-beispiel-org-einheiten
+    type: set
+    prompt: Nenne Organisationseinheiten in SAP
+    explanation: Organisationseinheiten bilden die Struktur des Unternehmens im System ab.
+    source: Beispiel
+    tags: [organisation]
+    answers:
+      - { label: Mandant, aliases: [client], difficulty: 2 }
+      - { label: Buchungskreis, aliases: [company code, BUKRS], difficulty: 1 }
+      - { label: Werk, aliases: [plant], difficulty: 1 }
+      - { label: Lagerort, aliases: [storage location], difficulty: 2 }
+      - { label: Einkaufsorganisation, aliases: [purchasing organization, EKORG], difficulty: 3 }
+      - { label: Verkaufsorganisation, aliases: [sales organization, VKORG], difficulty: 3 }
+      - { label: Vertriebsweg, aliases: [distribution channel], difficulty: 4 }
+      - { label: Sparte, aliases: [division], difficulty: 4 }
+      - { label: Kostenrechnungskreis, aliases: [controlling area, KOKRS], difficulty: 4 }
+      - { label: Einkäufergruppe, aliases: [purchasing group], difficulty: 4, optional: true }
+      - { label: Versandstelle, aliases: [shipping point], difficulty: 4, optional: true }

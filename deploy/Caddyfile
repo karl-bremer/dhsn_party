@@ -1,0 +1,5 @@
+# Beispiel für Caddy (holt das TLS-Zertifikat automatisch).
+# Domain ersetzen, dann: sudo cp Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+lernparty.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
