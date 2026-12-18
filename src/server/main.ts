@@ -42,12 +42,13 @@ function reloadContent(): void {
 logStore();
 
 const displayNameStmt = db.prepare('SELECT display_name FROM players WHERE name = ?');
+const displayNameOf = (name: string) => (displayNameStmt.get(name) as { display_name: string } | undefined)?.display_name ?? name;
 const hub = new Hub({
   db,
   getStore: () => store,
   match: config.match,
   defaults: config.defaults,
-  displayName: (name) => (displayNameStmt.get(name) as { display_name: string } | undefined)?.display_name ?? name,
+  displayName: displayNameOf,
 });
 const admin = new AdminService(db, config, () => store, reloadContent, serial);
 const custom = new CustomContent({ db, config, getStore: () => store, reload: reloadContent, serial });
@@ -208,7 +209,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return json(res, 200, { ok: true });
     }
     if (path === '/api/packs') {
-      return json(res, 200, { packs: [...store.packs.values()].map(summary) });
+      return json(res, 200, { packs: [...store.packs.values()].map((p) => ({ ...summary(p), ownerName: p.owner ? displayNameOf(p.owner) : null })) });
     }
 
     // ---------------------------------------------------------------- Eigene Inhalte
@@ -286,6 +287,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   if (path === '/' || /^\/r\/[A-Za-z]{4}\/?$/.test(path)) return serveFile(res, join(PUBLIC_DIR, 'index.html'));
   if (path === '/admin' || path === '/admin/') return serveFile(res, join(PUBLIC_DIR, 'admin.html'));
+  if (path === '/inhalte' || path === '/inhalte/') return serveFile(res, join(PUBLIC_DIR, 'inhalte.html'));
   if (serveStatic(req, res, path)) return;
   res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
 }

@@ -1,24 +1,7 @@
+import { api, esc, fmt, makeToast, mountSuggestions } from './suggestions.js';
+
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const fmt = (t) => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
-
-let status = 'open';
-
-function toast(text) {
-  const el = $('toast');
-  el.textContent = text;
-  el.classList.remove('hidden');
-  setTimeout(() => el.classList.add('hidden'), 3500);
-}
-
-async function api(path, body) {
-  const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'content-type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-}
+const toast = makeToast($('toast'));
 
 async function init() {
   const me = await api('/api/me');
@@ -28,7 +11,8 @@ async function init() {
   }
   $('me').textContent = me.data.displayName;
   $('panel').classList.remove('hidden');
-  await Promise.all([load(), loadIssues()]);
+  const sugg = mountSuggestions({ list: $('list'), tabs: $('tabs'), base: '/api/admin/suggestions', toast, onChange: loadIssues });
+  await Promise.all([sugg.load(), loadIssues()]);
 }
 
 async function loadIssues() {
@@ -37,84 +21,33 @@ async function loadIssues() {
   $('issues').innerHTML = issues.length
     ? issues.map((i) => `<li>${i.level === 'error' ? '❌' : '⚠️'} ${esc(i.file)}${i.line ? ':' + i.line : ''} ${esc(i.message)}</li>`).join('')
     : '<li class="muted">Keine.</li>';
+  const g = r.data.git;
+  if (!g) return;
+  const mode = !g.repo ? 'content/general ist kein Git-Repository: Änderungen werden nur gespeichert, nicht committet.'
+    : !g.enabled ? 'Git-Commits sind aus (CONTENT_GIT_COMMIT=0).'
+    : g.push ? 'Admin-Änderungen werden committet und gepusht (Branch content).'
+    : 'Admin-Änderungen werden committet, aber nicht gepusht (CONTENT_GIT_PUSH=0).';
+  $('git-mode').textContent = mode;
+  $('git-error').innerHTML = g.lastError ? `❌ ${esc(g.lastError.message)} <span class="muted">(${fmt(g.lastError.at)})</span>` : '';
 }
 
-async function load() {
-  const r = await api(`/api/admin/suggestions?status=${status}`);
-  const list = r.data.suggestions ?? [];
-  if (!list.length) {
-    $('list').innerHTML = '<p class="muted">Keine Einträge.</p>';
-    return;
-  }
-  $('list').innerHTML = list.map(renderItem).join('');
-}
-
-function renderItem(s) {
-  const q = s.question;
-  const head = `<div class="raw">„${esc(s.raw)}“ <span class="muted">${s.count}×</span> ${s.alreadyKnown ? '<span class="known">schon in den Inhalten</span>' : ''}</div>`;
-  if (!q) return `<div class="sugg">${head}<p class="error">Frage ${esc(s.questionId)} gibt es nicht mehr.</p>${actions(s, null)}</div>`;
-  const answers = q.answers.map((a, i) => `${q.type === 'ordered' ? i + 1 + '. ' : ''}${esc(a.label)}${a.aliases.length ? ` (${esc(a.aliases.join(', '))})` : ''}`).join(' · ');
-  const who = s.events.map((e) => `${esc(e.player)} (Host ${esc(e.host)}, ${fmt(e.at)})`).join(', ');
-  return `<div class="sugg" data-id="${s.id}">
-    ${head}
-    <div class="q"><strong>${esc(q.prompt)}</strong> <span class="muted">· ${esc(q.pack)} · ${q.type === 'ordered' ? 'Reihenfolge' : 'Menge'}</span></div>
-    <div class="answers">${answers}</div>
-    <div class="answers">Genannt von: ${who}</div>
-    ${s.status === 'open' ? actions(s, q) : `<p class="muted">${esc(s.status)} von ${esc(s.decidedBy)} am ${s.decidedAt ? fmt(s.decidedAt) : '?'} <button data-act="reopen">Wieder öffnen</button></p>`}
-  </div>`;
-}
-
-function actions(s, q) {
-  if (!q) return `<div class="actions"><button data-act="reject">Ablehnen</button></div>`;
-  const options = q.answers
-    .map((a, i) => `<option value="${esc(a.id)}" ${a.id === s.stepAnswerId ? 'selected' : ''}>${q.type === 'ordered' ? i + 1 + '. ' : ''}${esc(a.label)}</option>`)
-    .join('');
-  return `<div class="actions">
-    <input type="text" name="text" value="${esc(s.raw)}" title="Schreibweise, die übernommen wird">
-    <span>als Alias von</span>
-    <select name="answerId"><option value="">– Antwort wählen –</option>${options}</select>
-    <button data-act="alias" class="primary">Alias übernehmen</button>
-    ${q.type === 'set'
-      ? `<span class="muted">oder</span>
-    <label class="inline"><input type="checkbox" name="optional" checked> <span>optional</span></label>
-    <label class="inline"><span>Schwierigkeit</span> <input type="number" name="difficulty" min="1" max="5" value="3"></label>
-    <button data-act="new_answer">Als neue Antwort</button>`
-      : ''}
-    <button data-act="reject">Ablehnen</button>
-  </div>`;
-}
-
-$('list').addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  const item = btn.closest('.sugg');
-  const id = item.dataset.id;
-  const act = btn.dataset.act;
-  const get = (n) => item.querySelector(`[name=${n}]`);
-  const body = { action: act };
-  if (get('text')) body.text = get('text').value;
-  if (act === 'alias') {
-    body.answerId = get('answerId').value;
-    if (!body.answerId) return toast('Bitte eine Antwort auswählen.');
-  }
-  if (act === 'new_answer') {
-    body.optional = get('optional').checked;
-    body.difficulty = Number(get('difficulty').value);
-  }
+$('sync').addEventListener('click', async () => {
+  const btn = $('sync');
   btn.disabled = true;
-  const r = await api(`/api/admin/suggestions/${id}`, body);
+  $('sync-result').textContent = 'Wird aktualisiert …';
+  const r = await api('/api/admin/content/sync', {});
   btn.disabled = false;
-  if (!r.ok) return toast(r.data.error || 'Fehler');
-  toast('Gespeichert.');
-  await Promise.all([load(), loadIssues()]);
-});
-
-$('tabs').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-status]');
-  if (!b) return;
-  status = b.dataset.status;
-  for (const x of $('tabs').children) x.classList.toggle('active', x === b);
-  load();
+  const d = r.data;
+  if (!r.ok) {
+    $('sync-result').textContent = d.error || 'Fehler';
+  } else if (!d.ok) {
+    $('sync-result').textContent = d.error;
+  } else {
+    const parts = [d.pulled.length ? `${d.pulled.length} neue Commits geholt` : 'Keine neuen Commits', d.pushed ? `${d.pushed} nachgepusht` : null, 'Inhalte neu geladen'];
+    if (d.errors) parts.push(`${d.errors} Fehler in den Inhalten (siehe unten)`);
+    $('sync-result').innerHTML = esc(parts.filter(Boolean).join(' · ')) + (d.pulled.length ? `<ul>${d.pulled.map((c) => `<li><code>${esc(c)}</code></li>`).join('')}</ul>` : '');
+  }
+  await loadIssues();
 });
 
 init();

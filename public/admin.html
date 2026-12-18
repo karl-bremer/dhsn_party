@@ -7,18 +7,8 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <style>
-    .sugg { border-top: 1px solid var(--border); padding: 12px 0; }
-    .sugg:first-child { border-top: none; }
-    .sugg .raw { font-size: 1.15rem; font-weight: 700; }
-    .sugg .q { margin: 4px 0; }
-    .sugg .answers { font-size: 0.9rem; color: var(--muted); margin: 4px 0 8px; }
-    .sugg .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .sugg .actions select, .sugg .actions input[type=text] { width: auto; min-width: 180px; }
-    .sugg .actions input[type=number] { width: 70px; }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tabs button.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-    .known { color: var(--ok); font-weight: 600; }
     .issues li { margin: 4px 0; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+    .sync-result { margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -26,6 +16,7 @@
     <a class="brand" href="/">Lern-Party</a>
     <span class="muted">Admin</span>
     <span class="spacer"></span>
+    <a href="/inhalte">Meine Inhalte</a>
     <span id="me" class="muted"></span>
   </header>
   <main>
@@ -36,13 +27,17 @@
       <div class="card">
         <h1>Vorschläge („Zählt doch“)</h1>
         <p class="muted">Eingaben, die ein Host im Spiel angenommen hat. Übernehmen schreibt direkt in die YAML-Datei des Pakets; neue Spiele nutzen danach den neuen Stand.</p>
-        <div class="tabs" id="tabs">
-          <button data-status="open" class="active">Offen</button>
-          <button data-status="alias">Als Alias übernommen</button>
-          <button data-status="new_answer">Als Antwort übernommen</button>
-          <button data-status="rejected">Abgelehnt</button>
-        </div>
+        <p class="muted">Hier stehen nur Vorschläge zum allgemeinen Pool. Vorschläge zu Community-Paketen entscheidet deren Besitzer unter „Meine Inhalte“.</p>
+        <div class="tabs" id="tabs"></div>
         <div id="list"></div>
+      </div>
+      <div class="card">
+        <h2>Allgemeiner Pool</h2>
+        <p id="git-mode" class="muted"></p>
+        <p>Neue oder geänderte Pakete im Branch <code>content</code> holen und neu laden. Laufende Spiele behalten ihren Stand.</p>
+        <button id="sync" type="button" class="primary">Inhalte aktualisieren</button>
+        <div id="sync-result" class="sync-result"></div>
+        <p id="git-error" class="error"></p>
       </div>
       <div class="card">
         <h2>Probleme in den Inhalten</h2>

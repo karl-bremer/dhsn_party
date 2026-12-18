@@ -64,6 +64,7 @@ function showLogin() {
   screen('login');
   show('logout', false);
   show('admin-link', false);
+  show('content-link', false);
   $('me').textContent = '';
   loginStep(1);
 }
@@ -144,6 +145,7 @@ function afterLogin(needsDisclaimer) {
   $('me').textContent = me.displayName;
   show('logout');
   show('admin-link', !!me.isAdmin);
+  show('content-link');
   loadPacks().then(() => state && render());
   if (needsDisclaimer) return screen('disclaimer');
   connect();
@@ -214,7 +216,10 @@ function onMessage(m) {
         pendingJoin = null;
         send({ t: 'join', code });
       } else pendingJoin = null;
-      if (state?.code !== m.code) customFuse = null;
+      if (state?.code !== m.code) {
+        customFuse = null;
+        pickGeneral = false;
+      }
       state = m;
       if (location.pathname !== `/r/${m.code}`) history.replaceState(null, '', `/r/${m.code}`);
       return render();
@@ -317,6 +322,8 @@ const ALL_NUMBER_FIELDS = [...RULE_FIELDS, ...FUSE_FIELDS, ...OTHER_TIME_FIELDS]
 
 /** true, solange der Host die Zündzeiten bewusst selbst einstellt (Checkbox aus). */
 let customFuse = null;
+/** Host hat "Alle allgemeinen Pakete" abgewählt und wählt einzeln (auch wenn gerade alle angehakt sind). */
+let pickGeneral = false;
 const fuseIsDefault = (s, d) => FUSE_FIELDS.every(([f]) => s[f] === d[f]);
 const sec = (ms) => Math.round(ms / 1000);
 
@@ -330,23 +337,29 @@ function renderSettings() {
   const d = state.defaults;
   const host = isHost();
   const custom = customFuse ?? !fuseIsDefault(s, d);
-  const key = JSON.stringify({ s, host, custom, packs: packs.map((p) => p.id) });
+  const key = JSON.stringify({ s, host, custom, pickGeneral, packs: packs.map((p) => p.id) });
   show('settings-warning', false);
   if (key === settingsKey) return;
   settingsKey = key;
   const dis = !host;
   const attr = (on) => (on ? 'disabled' : '');
-  const allPacks = s.packs.length === 0;
+  const general = packs.filter((p) => p.pool === 'general');
+  const community = packs.filter((p) => p.pool === 'custom');
+  const allGeneral = s.packs.length === 0 || (!pickGeneral && general.every((p) => s.packs.includes(p.id)));
+  const dl = (p) => `<a class="dl" href="/api/content/packs/${encodeURIComponent(p.id)}/download" title="${esc(T.s_download)}" aria-label="${esc(T.s_download)}">⬇︎</a>`;
+  const packBox = (p, checked, disabled, extra = '') =>
+    `<label class="indent"><input type="checkbox" name="pack" value="${esc(p.id)}" ${checked ? 'checked' : ''} ${attr(disabled)}> <span class="pack-label">${esc(p.title)} ${extra}<span class="muted">(${p.questions})</span> ${dl(p)}</span></label>`;
 
   // 1. Inhalte
   let html = `<div class="sgroup"><h3>${T.g_content}</h3><div class="sgrid">
-    <div class="checklist"><div class="sublabel">${T.s_packs}</div>
-      <label><input type="checkbox" name="allPacks" ${allPacks ? 'checked' : ''} ${attr(dis)}> ${T.s_packsAll}</label>
-      ${packs
-        .map(
-          (p) => `<label class="indent"><input type="checkbox" name="pack" value="${esc(p.id)}" ${allPacks || s.packs.includes(p.id) ? 'checked' : ''} ${attr(dis || allPacks)}> ${esc(p.title)} <span class="muted">(${p.questions})</span></label>`,
-        )
-        .join('')}
+    <div class="checklist"><div class="sublabel">${T.s_poolGeneral}</div>
+      <label><input type="checkbox" name="allPacks" ${allGeneral ? 'checked' : ''} ${attr(dis)}> ${T.s_packsAll}</label>
+      ${general.map((p) => packBox(p, allGeneral || s.packs.includes(p.id), dis || allGeneral)).join('')}
+    </div>
+    <div class="checklist"><div class="sublabel">${T.s_poolCustom}</div>
+      ${community.length
+        ? community.map((p) => packBox(p, s.packs.includes(p.id), dis, `<span class="muted">${esc(T.s_by(p.ownerName ?? p.owner))}</span> `)).join('')
+        : `<small class="muted">${T.s_noCustom}</small>`}
     </div>
     <div class="checklist"><div class="sublabel">${T.s_types}</div>
       <label><input type="checkbox" name="type" value="set" ${s.types.includes('set') ? 'checked' : ''} ${attr(dis)}> ${T.s_type_set}</label>
@@ -400,12 +413,22 @@ $('settings-form').addEventListener('change', (e) => {
     const v = Number(el.value);
     if (Number.isFinite(v)) s[field] = v * factor;
   }
-  if (f.elements.allPacks.checked) s.packs = [];
-  else s.packs = [...f.querySelectorAll('input[name=pack]:checked')].map((x) => x.value);
-  if (target.name === 'allPacks' && !target.checked) s.packs = packs.map((p) => p.id);
+  // Leere Liste = alle allgemeinen Pakete. Mit Community-Auswahl werden die allgemeinen explizit aufgezählt.
+  const generalIds = packs.filter((p) => p.pool === 'general').map((p) => p.id);
+  const checked = [...f.querySelectorAll('input[name=pack]:checked')].map((x) => x.value);
+  const chosenCustom = checked.filter((id) => !generalIds.includes(id));
+  const allGeneral = f.elements.allPacks.checked;
+  if (target.name === 'allPacks') pickGeneral = !allGeneral;
+  // Häkchen bei "Alle" entfernt: alle allgemeinen bleiben gewählt, sind aber einzeln abwählbar.
+  const chosenGeneral = allGeneral || target.name === 'allPacks' ? generalIds : checked.filter((id) => generalIds.includes(id));
+  s.packs = allGeneral && !chosenCustom.length ? [] : [...chosenGeneral, ...chosenCustom];
   s.types = [...f.querySelectorAll('input[name=type]:checked')].map((x) => x.value);
   if (!s.types.length) s.types = state.settings.types;
   send({ t: 'settings', settings: s });
+  if (target.name === 'allPacks') {
+    settingsKey = '';
+    renderSettings(); // sofort umschalten, auch wenn sich die Paketliste dadurch nicht ändert
+  }
 });
 
 $('start-game').addEventListener('click', () => {

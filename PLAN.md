@@ -70,24 +70,24 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 4: Frontend
 
-☐ **4.1 Seite "Meine Inhalte"** (`/inhalte`)
+☑ **4.1 Seite "Meine Inhalte"** (`/inhalte`)
 - Anleitung in 3 Schritten, Prompt kopieren, Beispiel herunterladen.
 - Upload per Dateiauswahl und Drag & Drop, Fehlerliste mit Zeilen, Rückfrage beim Ersetzen.
 - Liste der eigenen Pakete mit Herunterladen, Ersetzen, Löschen.
 - Vorschläge zu eigenen Paketen.
 - Alle Texte in `public/texts.js`.
 
-☐ **4.2 Lobby**
+☑ **4.2 Lobby**
 - Paketauswahl getrennt in "Allgemein" und "Community" (mit Besitzer), Download-Link pro Paket.
 - Link zu "Meine Inhalte" im Menü.
 
-☐ **4.3 Admin-Seite**
+☑ **4.3 Admin-Seite**
 - Knopf "Inhalte aktualisieren", Anzeige von Push-Fehlern.
 
 ## Phase 5: Abschluss
 
-☐ **5.1** Smoke-Test (`scripts/smoke.ts`) um Upload, Spiel mit Community-Paket, Löschen erweitern.
-☐ **5.2** Im Browser durchspielen (Desktop und Handy-Breite).
+☑ **5.1** Smoke-Test (`scripts/smoke.ts`) um Upload, Spiel mit Community-Paket, Löschen erweitern.
+☑ **5.2** Im Browser durchspielen (Desktop und Handy-Breite).
 ☐ **5.3** README und `content/PROMPT.md` aktualisieren (Hinweis auf Upload).
 ☐ **5.4** PR `develop` → `main` (nur nach deiner Freigabe).
 
