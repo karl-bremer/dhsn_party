@@ -210,6 +210,7 @@ export function summary(p: Pack) {
     pool: p.pool,
     owner: p.owner ?? null,
     title: p.title,
+    topic: p.topic,
     questions: p.questions.length,
     set: p.questions.filter((q) => q.type === 'set').length,
     ordered: p.questions.filter((q) => q.type === 'ordered').length,

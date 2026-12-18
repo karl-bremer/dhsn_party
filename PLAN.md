@@ -106,11 +106,11 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 7: Themen und Unterthemen (REQUIREMENTS.md, Abschnitt 7b)
 
-☐ **7.1 Format und Laden**
+☑ **7.1 Format und Laden**
 - Feld `topic` im Validator (Liste, 1 bis 4 Ebenen, je höchstens 40 Zeichen). `Pack.topic: string[]`.
 - Themenbaum aus dem Store berechnen (Normalisierung, Anzeigename bevorzugt aus dem allgemeinen Pool). Tests.
 
-☐ **7.2 Auswahl im Spiel**
+☑ **7.2 Auswahl im Spiel**
 - Einstellungen: `topics: string[]` (Pfad-Schlüssel) zusätzlich zu `packs`, `includeCommunity: boolean`. `questionsFor` vereinigt beides. Keine Auswahl = allgemeiner Pool. Tests.
 - `/api/packs` liefert den Baum.
 

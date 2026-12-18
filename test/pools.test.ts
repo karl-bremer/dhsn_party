@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadContent, loadFlat } from '../src/content/loader.ts';
+import { loadContent, loadFlat, parsePackSource } from '../src/content/loader.ts';
+import { NO_TOPIC, parseTopicInput, topicLabels, topicPath } from '../src/content/topics.ts';
 import { applyChangeToFile } from '../src/content/edit.ts';
 import { DEFAULT_MATCH_OPTIONS } from '../src/content/match.ts';
-import { questionsFor } from '../src/server/room.ts';
+import { knownTopics, questionsFor } from '../src/server/room.ts';
 import { packYaml, settings, tempContent } from './helpers.ts';
 
 test('Pools: allgemein ohne Präfix, Community mit Besitzer-Präfix', () => {
@@ -97,7 +98,7 @@ test('Admin-Änderung an Community-Paket nutzt die lokale Frage-ID', async () =>
   }
 });
 
-test('"Alle Pakete" heißt nur allgemeiner Pool, Community-Pakete nur bei gezielter Auswahl', () => {
+test('Auswahl: leer = allgemeiner Pool, Community nur mit includeCommunity', () => {
   const dir = tempContent({
     'general/a.yaml': packYaml('a', ['q1', 'q2']),
     'custom/anna/x.yaml': packYaml('x', ['q1']),
@@ -105,10 +106,53 @@ test('"Alle Pakete" heißt nur allgemeiner Pool, Community-Pakete nur bei geziel
   try {
     const store = loadContent(dir);
     assert.deepEqual(questionsFor(store, settings({ packs: [] })).map((q) => q.id).sort(), ['q1', 'q2']);
-    assert.deepEqual(questionsFor(store, settings({ packs: ['anna/x'] })).map((q) => q.id), ['anna/q1']);
-    assert.deepEqual(questionsFor(store, settings({ packs: ['a', 'anna/x'] })).length, 3);
+    assert.deepEqual(questionsFor(store, settings({ packs: [], includeCommunity: true })).map((q) => q.id).sort(), ['q1', 'q2']);
+    assert.deepEqual(questionsFor(store, settings({ packs: ['anna/x'] })), [], 'Community aus: nicht dabei');
+    assert.deepEqual(questionsFor(store, settings({ packs: ['anna/x'], includeCommunity: true })).map((q) => q.id), ['anna/q1']);
+    assert.equal(questionsFor(store, settings({ packs: ['a', 'anna/x'], includeCommunity: true })).length, 3);
     assert.deepEqual(questionsFor(store, settings({ packs: ['a'], types: ['ordered'] })), []);
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+const withTopic = (pack: string, ids: string[], topic: string) => packYaml(pack, ids).replace(/^title: (.*)$/m, `title: $1\ntopic: ${topic}`);
+
+test('Themen: Feld topic, Unterthemen, gleiche Schreibweise wird zusammengefasst', () => {
+  const dir = tempContent({
+    'general/erp.yaml': withTopic('erp', ['e1'], '[Semester 3, ERP]'),
+    'general/kore.yaml': withTopic('kore', ['k1'], '[Semester 3, BWL, Kostenrechnung]'),
+    'general/ohne.yaml': packYaml('ohne', ['o1']),
+    'general/einzeln.yaml': withTopic('einzeln', ['z1'], 'Mathe'),
+    'custom/anna/x.yaml': withTopic('x', ['x1'], '[semester 3, erp]'),
+  });
+  try {
+    const store = loadContent(dir);
+    assert.deepEqual(store.issues, []);
+    assert.deepEqual(store.packs.get('kore')!.topic, ['Semester 3', 'BWL', 'Kostenrechnung']);
+    assert.deepEqual(store.packs.get('einzeln')!.topic, ['Mathe']);
+    assert.deepEqual(store.packs.get('ohne')!.topic, []);
+    const labels = topicLabels(store.packs.values());
+    assert.equal(labels.get('semester-3'), 'Semester 3', 'Schreibweise aus dem allgemeinen Pool');
+    assert.deepEqual(topicPath(store.packs.get('anna/x')!, labels).map((t) => t.label), ['Semester 3', 'ERP']);
+    assert.ok(knownTopics(store).has('semester-3/bwl/kostenrechnung'));
+    assert.ok(knownTopics(store).has(NO_TOPIC));
+
+    const ids = (s: Parameters<typeof questionsFor>[1]) => questionsFor(store, s).map((q) => q.id).sort();
+    assert.deepEqual(ids(settings({ topics: ['semester-3'] })), ['e1', 'k1'], 'Thema schließt Unterthemen ein');
+    assert.deepEqual(ids(settings({ topics: ['semester-3'], includeCommunity: true })), ['anna/x1', 'e1', 'k1']);
+    assert.deepEqual(ids(settings({ topics: ['semester-3/bwl'], packs: ['erp'] })), ['e1', 'k1'], 'Thema und Paket kombiniert');
+    assert.deepEqual(ids(settings({ topics: [NO_TOPIC] })), ['o1']);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('Themen: ungültige Angaben werden mit Zeile gemeldet', () => {
+  const tooDeep = parsePackSource(packYaml('a', ['q1']).replace('title: a', 'title: a\ntopic: [A, B, C, D, E]'), 'x.yaml');
+  assert.match(tooDeep.issues[0].message, /höchstens 4 Ebenen/);
+  assert.equal(tooDeep.issues[0].line, 3);
+  const empty = parsePackSource(packYaml('a', ['q1']).replace('title: a', 'title: a\ntopic: ["!!"]'), 'x.yaml');
+  assert.match(empty.issues[0].message, /Ungültiger Themenname/);
+  assert.equal(parseTopicInput('Semester 3 / BWL › Kostenrechnung').join('|'), 'Semester 3|BWL|Kostenrechnung');
 });

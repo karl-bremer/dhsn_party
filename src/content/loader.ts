@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { LineCounter, parseDocument } from 'yaml';
 import { DEFAULT_MATCH_OPTIONS, answerForms, matchDistance, type MatchOptions } from './match.ts';
 import { normalize, slugify } from './normalize.ts';
+import { topicError } from './topics.ts';
 import { QUESTION_TYPES, type Answer, type Pack, type Pool, type Question, type QuestionType } from './types.ts';
 
 export interface Issue {
@@ -19,7 +20,7 @@ export interface ContentStore {
   issues: Issue[];
 }
 
-const PACK_KEYS = new Set(['pack', 'title', 'questions']);
+const PACK_KEYS = new Set(['pack', 'title', 'topic', 'questions']);
 const QUESTION_KEYS = new Set(['id', 'type', 'prompt', 'answers', 'explanation', 'source', 'tags']);
 const ANSWER_KEYS = new Set(['id', 'label', 'aliases', 'difficulty', 'optional']);
 
@@ -94,6 +95,15 @@ export function parsePackSource(
   }
   const title = r.title;
   if (typeof title !== 'string' || !title.trim()) err('"title" fehlt.', lineAt(['title']) ?? 1);
+
+  let topic: string[] = [];
+  if (r.topic !== undefined && r.topic !== null) {
+    // Ein einzelner Name ist auch erlaubt: topic: ERP
+    const raw = typeof r.topic === 'string' ? [r.topic] : r.topic;
+    const e = topicError(raw);
+    if (e) err(e, lineAt(['topic']));
+    else topic = (raw as unknown[]).map((t) => String(t).trim());
+  }
 
   const rawQuestions = r.questions;
   if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
@@ -272,7 +282,7 @@ export function parsePackSource(
   });
 
   if (issues.some((i) => i.level === 'error')) return { issues };
-  return { pack: { id: packId as string, localId: packId as string, pool: 'general', title: (title as string).trim(), file, questions }, issues };
+  return { pack: { id: packId as string, localId: packId as string, pool: 'general', title: (title as string).trim(), topic, file, questions }, issues };
 }
 
 /** Gültige Ordnernamen im Community-Pool = Benutzernamen (kanonisch, klein geschrieben). */

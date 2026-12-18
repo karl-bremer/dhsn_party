@@ -4,6 +4,7 @@ import { extname, join, normalize as normalizePath, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { formatIssue, loadContent, type ContentStore } from '../content/loader.ts';
+import { topicLabels, topicPath } from '../content/topics.ts';
 import { AdminService } from './admin.ts';
 import { CustomContent, packSource, summary } from './custom.ts';
 import { SuggestionService, type SuggestionScope } from './suggestions.ts';
@@ -209,7 +210,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return json(res, 200, { ok: true });
     }
     if (path === '/api/packs') {
-      return json(res, 200, { packs: [...store.packs.values()].map((p) => ({ ...summary(p), ownerName: p.owner ? displayNameOf(p.owner) : null })) });
+      const labels = topicLabels(store.packs.values());
+      return json(res, 200, {
+        packs: [...store.packs.values()].map((p) => ({ ...summary(p), topicPath: topicPath(p, labels), ownerName: p.owner ? displayNameOf(p.owner) : null })),
+      });
     }
 
     // ---------------------------------------------------------------- Eigene Inhalte

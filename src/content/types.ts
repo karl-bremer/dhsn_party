@@ -42,6 +42,8 @@ export interface Pack {
   /** Besitzer (nur Community-Pool). */
   owner?: string;
   title: string;
+  /** Themenpfad von oben nach unten, z. B. ["Semester 3", "ERP"]. Leer = ohne Thema. */
+  topic: string[];
   /** Absoluter Pfad der YAML-Datei. */
   file: string;
   questions: Question[];

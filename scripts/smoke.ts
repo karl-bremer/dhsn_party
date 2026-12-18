@@ -169,7 +169,7 @@ a.send({ t: 'again' });
 await a.waitFor((m) => m.t === 'room' && m.phase === 'lobby', 'Lobby');
 b.send({ t: 'join', code });
 await a.waitFor((m) => m.t === 'room' && (m.members as unknown[]).length === 2, 'ben wieder im Raum');
-a.send({ t: 'settings', settings: { packs: [PACK_ID], types: ['set'], fuseMinMs: 30000, fuseMaxMs: 30000, revealMs: 2000 } });
+a.send({ t: 'settings', settings: { packs: [PACK_ID], includeCommunity: true, types: ['set'], fuseMinMs: 30000, fuseMaxMs: 30000, revealMs: 2000 } });
 await a.waitFor((m) => m.t === 'room' && (m.settings as any).packs[0] === PACK_ID, 'Community-Paket gewählt');
 a.send({ t: 'start' });
 const started2 = (await a.waitFor((m) => m.t === 'room' && m.phase === 'question', 'Spiel 2 gestartet')) as any;
