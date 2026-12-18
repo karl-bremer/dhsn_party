@@ -42,6 +42,7 @@ export function answer(label: string, extra: Partial<Answer> = {}): Answer {
 export function setQuestion(id: string, labels: (string | Answer)[]): Question {
   return {
     id,
+    localId: id,
     pack: 'test',
     type: 'set',
     prompt: `Frage ${id}`,

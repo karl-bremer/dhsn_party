@@ -13,9 +13,14 @@ export interface Answer {
   optional: boolean;
 }
 
+/** Allgemeiner (kuratierter) Pool oder Community-Pool (Uploads der Nutzer). */
+export type Pool = 'general' | 'custom';
+
 export interface Question {
-  /** Global eindeutige, stabile ID. */
+  /** Global eindeutige, stabile ID. Im Community-Pool mit Besitzer-Präfix: "<benutzer>/<id>". */
   id: string;
+  /** ID wie in der Datei (ohne Präfix). */
+  localId: string;
   /** ID des Pakets, aus dem die Frage stammt. */
   pack: string;
   type: QuestionType;
@@ -29,7 +34,13 @@ export interface Question {
 }
 
 export interface Pack {
+  /** Global eindeutige ID. Im Community-Pool mit Besitzer-Präfix: "<benutzer>/<pack>". */
   id: string;
+  /** ID wie in der Datei (ohne Präfix). */
+  localId: string;
+  pool: Pool;
+  /** Besitzer (nur Community-Pool). */
+  owner?: string;
   title: string;
   /** Absoluter Pfad der YAML-Datei. */
   file: string;

@@ -7,6 +7,7 @@ import { parsePackSource, type Issue } from './loader.ts';
 import type { MatchOptions } from './match.ts';
 import { slugify } from './normalize.ts';
 
+/** questionId ist die ID wie in der Datei (Question.localId, ohne Besitzer-Präfix). */
 export type ContentChange =
   | { kind: 'alias'; questionId: string; answerId: string; alias: string }
   | { kind: 'new_answer'; questionId: string; label: string; optional: boolean; difficulty: number };

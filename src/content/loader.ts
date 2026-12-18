@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { LineCounter, parseDocument } from 'yaml';
 import { DEFAULT_MATCH_OPTIONS, answerForms, matchDistance, type MatchOptions } from './match.ts';
 import { normalize, slugify } from './normalize.ts';
-import { QUESTION_TYPES, type Answer, type Pack, type Question, type QuestionType } from './types.ts';
+import { QUESTION_TYPES, type Answer, type Pack, type Pool, type Question, type QuestionType } from './types.ts';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -257,6 +257,7 @@ export function parsePackSource(
 
     const question: Question = {
       id,
+      localId: id,
       pack: typeof packId === 'string' ? packId : '',
       type: type as QuestionType,
       prompt: (prompt as string).trim(),
@@ -271,37 +272,99 @@ export function parsePackSource(
   });
 
   if (issues.some((i) => i.level === 'error')) return { issues };
-  return { pack: { id: packId as string, title: (title as string).trim(), file, questions }, issues };
+  return { pack: { id: packId as string, localId: packId as string, pool: 'general', title: (title as string).trim(), file, questions }, issues };
 }
 
-/** Lädt alle Pakete aus einem Verzeichnis. Dateien mit Fehlern werden übersprungen. */
-export function loadContent(dir: string, matchOpts: MatchOptions = DEFAULT_MATCH_OPTIONS): ContentStore {
-  const store: ContentStore = { packs: new Map(), questions: new Map(), issues: [] };
+/** Gültige Ordnernamen im Community-Pool = Benutzernamen (kanonisch, klein geschrieben). */
+export const OWNER_RE = /^[a-z0-9_]{3,16}$/;
+
+/** Versieht ein Paket aus dem Community-Pool mit dem Besitzer-Präfix. */
+export function asCustomPack(pack: Pack, owner: string): Pack {
+  const id = `${owner}/${pack.localId}`;
+  return {
+    ...pack,
+    id,
+    pool: 'custom',
+    owner,
+    questions: pack.questions.map((q) => ({ ...q, id: `${owner}/${q.localId}`, pack: id })),
+  };
+}
+
+function emptyStore(): ContentStore {
+  return { packs: new Map(), questions: new Map(), issues: [] };
+}
+
+/** Lädt alle Pakete eines Verzeichnisses (rekursiv) in den Store. Dateien mit Fehlern werden übersprungen. */
+function addDir(store: ContentStore, base: string, dir: string, pool: Pool, owner: string | undefined, matchOpts: MatchOptions): void {
   let files: string[] = [];
   try {
     files = listContentFiles(dir);
   } catch (e) {
-    store.issues.push({ level: 'error', file: dir, message: `Inhaltsverzeichnis nicht lesbar: ${(e as Error).message}` });
-    return store;
+    store.issues.push({ level: 'error', file: relative(base, dir) || dir, message: `Verzeichnis nicht lesbar: ${(e as Error).message}` });
+    return;
   }
   for (const file of files) {
-    const display = relative(dir, file) || file;
-    const { pack, issues } = parsePackSource(readFileSync(file, 'utf8'), file, display, matchOpts);
-    store.issues.push(...issues);
-    if (!pack) continue;
+    const display = relative(base, file) || file;
+    const parsed = parsePackSource(readFileSync(file, 'utf8'), file, display, matchOpts);
+    store.issues.push(...parsed.issues);
+    if (!parsed.pack) continue;
+    const pack = pool === 'custom' ? asCustomPack(parsed.pack, owner!) : parsed.pack;
     if (store.packs.has(pack.id)) {
-      store.issues.push({ level: 'error', file: display, message: `Paket-ID "${pack.id}" gibt es schon in ${relative(dir, store.packs.get(pack.id)!.file)}. Datei übersprungen.` });
+      store.issues.push({ level: 'error', file: display, message: `Paket-ID "${pack.localId}" gibt es schon in ${relative(base, store.packs.get(pack.id)!.file)}. Datei übersprungen.` });
       continue;
     }
     const dup = pack.questions.find((q) => store.questions.has(q.id));
     if (dup) {
       const other = store.questions.get(dup.id)!;
-      store.issues.push({ level: 'error', file: display, message: `Frage-ID "${dup.id}" gibt es schon im Paket "${other.pack}". Datei übersprungen.` });
+      store.issues.push({ level: 'error', file: display, message: `Frage-ID "${dup.localId}" gibt es schon im Paket "${store.packs.get(other.pack)?.localId ?? other.pack}". Datei übersprungen.` });
       continue;
     }
     store.packs.set(pack.id, pack);
     for (const q of pack.questions) store.questions.set(q.id, q);
   }
+}
+
+/**
+ * Lädt die Inhalte des Servers:
+ * - `<dir>/general/` → allgemeiner Pool
+ * - `<dir>/custom/<benutzer>/` → Community-Pool, IDs mit Präfix "<benutzer>/"
+ * Fehlende Ordner sind kein Fehler. Andere Dateien in `<dir>` werden nicht geladen.
+ */
+export function loadContent(dir: string, matchOpts: MatchOptions = DEFAULT_MATCH_OPTIONS): ContentStore {
+  const store = emptyStore();
+  if (!existsSync(dir)) {
+    store.issues.push({ level: 'error', file: dir, message: 'Inhaltsverzeichnis fehlt.' });
+    return store;
+  }
+  const loose = readdirSync(dir).filter((n) => /\.ya?ml$/i.test(n));
+  if (loose.length) {
+    store.issues.push({
+      level: 'warning',
+      file: relative(process.cwd(), dir) || dir,
+      message: `${loose.length} YAML-Datei(en) direkt im Inhaltsverzeichnis werden nicht geladen (${loose.join(', ')}). Pakete gehören nach general/ bzw. custom/<benutzer>/.`,
+    });
+  }
+  const general = join(dir, 'general');
+  if (existsSync(general)) addDir(store, dir, general, 'general', undefined, matchOpts);
+  const custom = join(dir, 'custom');
+  if (existsSync(custom)) {
+    for (const owner of readdirSync(custom).sort()) {
+      const p = join(custom, owner);
+      if (owner.startsWith('.') || !statSync(p).isDirectory()) continue;
+      if (!OWNER_RE.test(owner)) {
+        store.issues.push({ level: 'error', file: relative(dir, p), message: `Ungültiger Benutzerordner "${owner}". Ordner übersprungen.` });
+        continue;
+      }
+      addDir(store, dir, p, 'custom', owner, matchOpts);
+    }
+  }
+  return store;
+}
+
+/** Lädt ein einzelnes Verzeichnis als allgemeinen Pool (z. B. für den Validator auf dem Branch "content"). */
+export function loadFlat(dir: string, matchOpts: MatchOptions = DEFAULT_MATCH_OPTIONS): ContentStore {
+  const store = emptyStore();
+  addDir(store, dir, dir, 'general', undefined, matchOpts);
   return store;
 }
 

@@ -103,11 +103,11 @@ export class AdminService {
     if (action === 'alias') {
       const answerId = typeof body.answerId === 'string' ? body.answerId : '';
       if (!q.answers.some((a) => a.id === answerId)) return { status: 400, body: { error: 'Bitte eine Antwort auswählen.' } };
-      change = { kind: 'alias', questionId: q.id, answerId, alias: text };
+      change = { kind: 'alias', questionId: q.localId, answerId, alias: text };
     } else if (action === 'new_answer') {
       if (q.type !== 'set') return { status: 400, body: { error: 'Neue Antworten gibt es nur bei "set"-Fragen. Bei "ordered" bitte als Alias eines Schritts übernehmen.' } };
       const difficulty = typeof body.difficulty === 'number' && Number.isInteger(body.difficulty) && body.difficulty >= 1 && body.difficulty <= 5 ? body.difficulty : 3;
-      change = { kind: 'new_answer', questionId: q.id, label: text, optional: body.optional !== false, difficulty };
+      change = { kind: 'new_answer', questionId: q.localId, label: text, optional: body.optional !== false, difficulty };
     } else {
       return { status: 400, body: { error: 'Unbekannte Aktion.' } };
     }
