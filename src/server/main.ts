@@ -170,6 +170,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return json(res, 200, {
         packs: [...store.packs.values()].map((p) => ({
           id: p.id,
+          localId: p.localId,
+          pool: p.pool,
+          owner: p.owner ?? null,
           title: p.title,
           questions: p.questions.length,
           set: p.questions.filter((q) => q.type === 'set').length,

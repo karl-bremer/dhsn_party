@@ -46,6 +46,21 @@ export interface RoomState {
   availableQuestions: number;
 }
 
+/**
+ * Fragen für ein Spiel. Ohne Paketauswahl ("Alle Pakete") gelten nur die Pakete des allgemeinen Pools,
+ * Community-Pakete muss der Host gezielt auswählen.
+ */
+export function questionsFor(store: ContentStore, settings: GameSettings): Question[] {
+  const packs = settings.packs.length ? settings.packs : [...store.packs.values()].filter((p) => p.pool === 'general').map((p) => p.id);
+  const out: Question[] = [];
+  for (const id of packs) {
+    const pack = store.packs.get(id);
+    if (!pack) continue;
+    for (const q of pack.questions) if (settings.types.includes(q.type)) out.push(q);
+  }
+  return out;
+}
+
 export class Room {
   readonly code: string;
   host: string;
@@ -169,22 +184,10 @@ export class Room {
     }
   }
 
-  private questionsFor(settings: GameSettings): Question[] {
-    const store = this.hub.deps.getStore();
-    const packs = settings.packs.length ? settings.packs : [...store.packs.keys()];
-    const out: Question[] = [];
-    for (const id of packs) {
-      const pack = store.packs.get(id);
-      if (!pack) continue;
-      for (const q of pack.questions) if (settings.types.includes(q.type)) out.push(q);
-    }
-    return out;
-  }
-
   private start(host: string): void {
     const players = [...this.members.values()].filter((m) => m.conn).map((m) => m.name);
     if (players.length < 2) return this.sendTo(host, { t: 'error', message: 'Mindestens 2 verbundene Spieler nötig.' });
-    const questions = this.questionsFor(this.settings);
+    const questions = questionsFor(this.hub.deps.getStore(), this.settings);
     if (!questions.length) return this.sendTo(host, { t: 'error', message: 'Keine Fragen für die gewählten Pakete und Fragetypen.' });
 
     this.endGameObject();
@@ -269,7 +272,7 @@ export class Room {
       })),
       names: Object.fromEntries(this.names),
       game: g ? g.view() : null,
-      availableQuestions: this.questionsFor(this.settings).length,
+      availableQuestions: questionsFor(this.hub.deps.getStore(), this.settings).length,
     };
   }
 
