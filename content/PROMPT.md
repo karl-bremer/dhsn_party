@@ -4,8 +4,10 @@ So geht's:
 1. Den Text unten (ab der Linie) komplett kopieren und in eine KI einfügen (ChatGPT, Claude, …).
 2. Das Vorlesungsskript als Datei anhängen oder den Text darunter einfügen.
 3. Die Platzhalter `<PAKET-ID>` und `<TITEL>` ersetzen, z. B. `erp-kapitel-3` und `ERP Kapitel 3: Beschaffung`.
-4. Die Antwort der KI als `.yaml`-Datei in `content/` speichern, z. B. `content/erp/kapitel-3.yaml`.
-5. `npm run validate` ausführen und Fehler beheben (oder die Fehlermeldungen der KI zurückgeben).
+4. Die Antwort der KI als `.yaml`-Datei speichern, z. B. `erp-kapitel-3.yaml`.
+5. Auf der Website unter **Meine Inhalte** hochladen. Die Datei wird sofort geprüft, Fehler erscheinen mit
+   Zeilennummer (oder die Fehlermeldungen der KI zurückgeben). Für den allgemeinen Pool stattdessen in
+   `content/general/` speichern und `npm run validate` ausführen (siehe README).
 6. Kurz gegenlesen: Stimmen die Inhalte mit dem Skript überein?
 
 Tipp: Lieber ein Paket pro Kapitel als ein riesiges Paket. Dann kann der Host gezielt Themen auswählen.

@@ -149,7 +149,7 @@ export const T = {
   c_intro: 'Eigene Themenpakete hochladen. Sie sind sofort für alle spielbar: Der Host wählt sie in der Lobby unter „Community“ aus.',
   c_howTitle: 'So geht’s',
   c_step1: 'KI-Prompt kopieren',
-  c_step1Hint: 'Den Prompt zusammen mit deinem Vorlesungsskript (PDF oder Text) in eine KI geben, z. B. ChatGPT, Claude oder Gemini.',
+  c_step1Hint: 'Den Prompt zusammen mit deinem Vorlesungsskript (PDF oder Text) in eine KI geben, z. B. ChatGPT, Claude oder Gemini. Vorher die Platzhalter <PAKET-ID> und <TITEL> ersetzen, z. B. „erp-kapitel-3“ und „ERP Kapitel 3: Beschaffung“.',
   c_step2: 'Antwort als .yaml-Datei speichern',
   c_step2Hint: 'Die KI liefert nur YAML. Speichere es als Datei, z. B. „mein-thema.yaml“. Vorlage: das Beispielpaket.',
   c_step3: 'Hier hochladen',

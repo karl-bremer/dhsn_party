@@ -30,7 +30,10 @@ async function init() {
 $('copy-prompt').addEventListener('click', async () => {
   const res = await fetch('/api/content/prompt', { credentials: 'same-origin' });
   if (!res.ok) return toast(T.sg_error);
-  const text = await res.text();
+  const full = await res.text();
+  // Nur der eigentliche Prompt ab der ersten Linie, ohne die Anleitung darüber.
+  const cut = full.search(/^---\s*$/m);
+  const text = cut >= 0 ? full.slice(cut).replace(/^---\s*\n/, '').trimStart() : full;
   try {
     await navigator.clipboard.writeText(text);
     toast(T.c_promptCopied);

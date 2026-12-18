@@ -33,6 +33,20 @@ Es gibt zwei Pools:
 
 Format und alle Felder erklärt das Beispiel `content/beispiel/erp-beispiel.yaml`, den KI-Prompt enthält `content/PROMPT.md`.
 
+### Community-Pakete hochladen (für alle Nutzer)
+
+Auf der Website oben **Meine Inhalte** (`/inhalte`):
+
+1. **Prompt kopieren**, Platzhalter ersetzen und zusammen mit dem Vorlesungsskript in eine KI geben.
+2. Die Antwort als `.yaml`-Datei speichern.
+3. Hochladen. Die Datei wird sofort geprüft, Fehler erscheinen mit Zeilennummer. Gültige Pakete sind sofort spielbar
+   (Lobby → „Community“), ohne Freigabe und ohne Neustart.
+
+Nur der Besitzer kann sein Paket ersetzen oder löschen und entscheidet die „Zählt doch“-Vorschläge dazu.
+Intern bekommen Paket- und Frage-IDs den Besitzer vorangestellt (`anna/erp-kapitel-3`), in der Datei stehen sie ohne.
+Limits: 200 KB pro Datei, 30 Pakete pro Nutzer, 20 Uploads pro Stunde. Jede Fassung wird in der Tabelle
+`pack_versions` aufbewahrt.
+
 ### Allgemeinen Pool lokal bearbeiten
 
 Der Branch `content` enthält nur Pakete und hat keine gemeinsame Historie mit `main`. Lokal wird er als
@@ -153,10 +167,10 @@ lässt den Stand unverändert, dann in `content/general` von Hand auflösen.
 ```
 src/content/   Format, Validator, Normalisierung, Tippfehler-Abgleich, YAML-Bearbeitung
 src/game/      Spiellogik als reiner Zustandsautomat (ohne Netzwerk, mit steuerbarer Uhr testbar)
-src/server/    HTTP, WebSocket, Räume, Zugang, Ereignisprotokoll (SQLite), Admin-API
+src/server/    HTTP, WebSocket, Räume, Zugang, Ereignisprotokoll (SQLite), Admin-API, Uploads (custom.ts), Vorschläge
 src/cli/       validate, admin-add, backup, export
 public/        Frontend ohne Build (texts.js = alle Texte, style.css = Theme-Variablen)
-content/       Fragenpakete und KI-Prompt
+content/       KI-Prompt und Beispielpaket; general/ (Branch content) und custom/ sind nicht in main
 test/          Unit-Tests
 ```
 
@@ -166,4 +180,4 @@ Neue Fragetypen: Handler in `src/game/questionTypes.ts` ergänzen und den Typ in
 
 Alle Eingaben (auch falsche), Platzer, Fragen und Spiele landen in SQLite (`data/lern-party.db`). Daraus werden
 später Lernprofil, Schwachstellen und Schwierigkeitswerte berechnet. Tabellen: `inputs`, `explosions`,
-`questions_played`, `games`, `suggestions`, `suggestion_events`, `admin_log`, `players`.
+`questions_played`, `games`, `suggestions`, `suggestion_events`, `admin_log`, `players`, `packs`, `pack_versions`.
