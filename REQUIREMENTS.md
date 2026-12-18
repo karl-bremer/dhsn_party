@@ -32,6 +32,7 @@ Jede Anforderung ist markiert:
 - Zwei Pools: **Allgemein** (kuratiert, von Admins gepflegt) und **Community** (Uploads der Nutzer)
 - Hochgeladene Pakete sind sofort für alle spielbar, ohne Freigabe und ohne Serverneustart
 - Allgemeiner Pool mit Historie im Git-Branch `content`, Admin-Änderungen werden automatisch committet und gepusht
+- Themen mit beliebig tiefen Unterthemen (`topic` im Paket), Auswahl in der Lobby als Themenbaum
 
 **[Später]**
 - Spielerprofil mit Schwachstellen, Stats-Report und Schwierigkeitsberechnung (aus dem Ereignisprotokoll, ohne Datenverlust)
@@ -123,12 +124,13 @@ Jede Anforderung ist markiert:
 - **Raum beitreten** per Code oder Link.
 - **2 bis 16 Spieler** pro Raum. Die Farbe bzw. das Symbol jedes Spielers wird automatisch vergeben.
 - Nur der **Host** sieht die Einstellungen und den Start-Button. Verlässt der Host den Raum, wird ein neuer bestimmt.
+- Der Host kann den Raum **löschen** (Knopf "Raum löschen" statt "Verlassen", mit Rückfrage). Alle Mitglieder landen im Menü mit einem Hinweis. Die anderen Spieler sehen weiterhin "Verlassen". [Eigene Inhalte]
 - Host-Einstellungen:
   - Zündzeit min/max, Mindestzeit pro Zug
   - Startherzen
   - Platzer pro Frage (Standard 1, mit Warnung)
   - Anzeigedauer der Auflösung
-  - Themenpakete (Auswahl aus den vorhandenen Dateien)
+  - Themenpakete (Auswahl aus den vorhandenen Dateien, ab [Eigene Inhalte] als Themenbaum, siehe Abschnitt 7b)
   - Fragetypen an oder aus
 - Während des Spiels kann der Host: pausieren und weiter, "Zählt doch".
 - Wer nach dem Start beitritt, **schaut zu** (siehe Abschnitt 5) und spielt ab der nächsten Partie mit.
@@ -221,7 +223,7 @@ Ablauf für Nutzer: Prompt auf der Website kopieren, mit dem Skript in eine KI g
 ### Pools
 - **Allgemein:** kuratierte Pakete, gepflegt von Admins. Quelle ist der Git-Branch `content`.
 - **Community:** Pakete, die Nutzer über die Website hochladen. Sie sind **sofort für alle spielbar**, eine Freigabe durch Admins gibt es nicht (alle Nutzer sind bekannt).
-- In der Lobby wählt der Host Pakete aus beiden Pools, getrennt angezeigt nach "Allgemein" und "Community" (mit Besitzer).
+- In der Lobby wählt der Host Pakete aus beiden Pools im Themenbaum (Abschnitt 7b). Community-Pakete sind mit Besitzer markiert.
 - "Alle Pakete" in den Host-Einstellungen meint **alle Pakete des allgemeinen Pools**. Community-Pakete wählt der Host gezielt aus.
 
 ### Seite "Meine Inhalte"
@@ -231,7 +233,8 @@ Ablauf für Nutzer: Prompt auf der Website kopieren, mit dem Skript in eine KI g
   - Lädt ein Nutzer ein Paket mit einer `pack`-ID hoch, die er schon besitzt, wird es **ersetzt** (nach Rückfrage). Die vorige Version wird aufbewahrt.
 - Liste der eigenen Pakete mit Titel, Anzahl Fragen, Datum, Aktionen **Herunterladen**, **Ersetzen** und **Löschen** (mit Rückfrage).
 - Offene **Vorschläge** ("Zählt doch") zu den eigenen Paketen, mit denselben Aktionen wie auf der Admin-Seite.
-- Der KI-Prompt (`content/PROMPT.md`) und das Beispielpaket sind auf der Seite **zum Kopieren bzw. Herunterladen** verlinkt.
+- **Prompt erzeugen ohne Anfassen:** Der Nutzer füllt Felder aus, **Titel**, **Paket-ID** (wird aus dem Titel vorgeschlagen, änderbar) und **Thema** (Abschnitt 7b, Auswahl aus vorhandenen Themen oder neu). "Prompt kopieren" setzt die Werte in den Prompt ein. Den Prompt selbst muss niemand bearbeiten.
+- Der Prompt ist **selbsterklärend**: Er enthält das vollständige Format mit einem vollständigen Beispiel, die KI braucht keine weitere Datei.
 - Jedes spielbare Paket (beide Pools) kann von jedem heruntergeladen werden, z. B. als Vorlage.
 
 ### Rechte
@@ -265,6 +268,26 @@ Ablauf für Nutzer: Prompt auf der Website kopieren, mit dem Skript in eine KI g
 ### Schutz
 - Maximale Dateigröße 200 KB, höchstens 30 Community-Pakete pro Nutzer, höchstens 20 Uploads pro Stunde und Nutzer.
 - Dateiname und Ablageort bestimmt der Server, nie der Client.
+
+## 7b. Themen und Unterthemen [Eigene Inhalte]
+
+Es wird viele Pakete geben. Sie werden deshalb in **Themen** mit beliebig tiefen **Unterthemen** einsortiert,
+z. B. `Semester 3 › ERP`, `Semester 3 › BWL › Kostenrechnung`.
+
+### Im Paket
+- Optionales Feld `topic` im Paket: Liste von Namen, von oben nach unten, z. B. `topic: [Semester 3, ERP]`. Höchstens 4 Ebenen, je höchstens 40 Zeichen.
+- Gilt für **beide Pools**. Die Datei bleibt die einzige Quelle, eine eigene Themenverwaltung gibt es nicht. Ein Thema existiert, sobald ein Paket es nutzt.
+- Gleich geschriebene Themen werden zusammengefasst (Vergleich nach Normalisierung, z. B. "Semester 3" = "semester 3"). Angezeigt wird die Schreibweise aus dem allgemeinen Pool, sonst die zuerst gefundene.
+- Pakete ohne `topic` stehen unter "Ohne Thema".
+- Ein Thema ändert keine Paket- oder Frage-IDs, die Statistik bleibt erhalten.
+- Beim **Upload** kann der Nutzer ein Thema wählen (vorhandenes oder neues). Ist eines gewählt, trägt der Server es in die Datei ein (Formatierung und Kommentare bleiben erhalten), sonst gilt das Thema aus der Datei.
+
+### Auswahl in der Lobby
+- **Aufklappbarer Themenbaum** mit Häkchen auf jeder Ebene. Ein Häkchen an einem Thema wählt alles darunter. Teilweise gewählte Themen zeigen einen Strich.
+- Pro Knoten die Anzahl der Fragen (mit den gewählten Fragetypen), Suchfeld zum Filtern nach Thema oder Paket, Download-Pfeil pro Paket.
+- Schalter **"Community-Pakete einbeziehen"** (Standard aus). Ist er an, erscheinen Community-Pakete im selben Baum mit dem Hinweis "Community · von <Name>", und gewählte Themen schließen sie ein.
+- Gespeichert wird die Auswahl als **Themen und Pakete**: Ist ein ganzes Thema gewählt, sind später hinzugekommene Pakete dieses Themas automatisch dabei.
+- Keine Auswahl = alle Pakete des allgemeinen Pools (wie bisher).
 
 ## 8. Tracking und Statistik
 
@@ -310,6 +333,8 @@ Betrieb:
 - Farben, Schriften und Abstände als **CSS-Variablen** an einer Stelle.
 - Texte möglichst gesammelt an einer Stelle (Vorbereitung für eine Sprachdatei).
 - Spiellogik und Darstellung sind strikt getrennt.
+- **Einheitliche obere Leiste** auf allen Seiten als Menü: "Lern-Party" führt zur Startseite, dazu "Spielen", "Meine Inhalte", "Admin" (nur Admins), Name und "Abmelden". [Eigene Inhalte]
+- Frontend ohne Framework und ohne Build-Schritt (Entscheidung 18). Das ausführliche Design folgt später.
 - [Später: Themes, Sounds, eigenes Pass-Objekt, Animationen]
 
 ## 11. Entscheidungen
@@ -331,6 +356,7 @@ Betrieb:
 15. Ausgeschiedene und spät beigetretene Spieler **schauen nur zu**.
 16. **MVP zuerst**, Auswertung später aus dem Ereignisprotokoll.
 17. **Inhalte pflegen:** YAML-Dateien bleiben die Inhalte, Verwaltungsdaten liegen in SQLite. Nutzer laden Community-Pakete über die Website hoch (sofort spielbar, nur der Besitzer ändert sie). Der allgemeine Pool liegt im Git-Branch `content`, der Server committet und pusht Admin-Änderungen. Ein eigenes Content-Repository ist bei der Teamgröße nicht nötig. (Abschnitt 7a)
+18. **Frontend bleibt ohne Framework** (kein React o. Ä.) und ohne Build-Schritt, solange die Oberfläche aus wenigen Seiten besteht. Neu bewertet wird beim Design-Umbau.
 
 ## 11a. Noch offen
 

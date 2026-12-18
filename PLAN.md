@@ -89,7 +89,39 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 ☑ **5.1** Smoke-Test (`scripts/smoke.ts`) um Upload, Spiel mit Community-Paket, Löschen erweitern.
 ☑ **5.2** Im Browser durchspielen (Desktop und Handy-Breite).
 ☑ **5.3** README und `content/PROMPT.md` aktualisieren (Hinweis auf Upload).
-☐ **5.4** PR `develop` → `main` (nur nach deiner Freigabe).
+☐ **5.4** PR `develop` → `main` (nur nach deiner Freigabe) → verschoben ans Ende, nach Phase 7.
+
+## Phase 6: Feedback zur ersten Version
+
+☐ **6.1 Prompt ohne Anfassen**
+- Felder Titel, Paket-ID (aus dem Titel vorgeschlagen) und Thema (ab 7.x mit Vorschlägen) auf "Meine Inhalte". "Prompt kopieren" setzt sie ein, Knopf erst aktiv, wenn Titel und ID gültig sind.
+- Prompt prüfen: vollständiges Beispiel, keine Abhängigkeit von der Beispieldatei. Schritt "Beispielpaket herunterladen" entfällt.
+
+☐ **6.2 Einheitliche obere Leiste**
+- Ein Modul `public/nav.js` rendert die Leiste auf allen Seiten: "Lern-Party" → Startseite, Spielen, Meine Inhalte, Admin (nur Admins), Name, Abmelden.
+
+☐ **6.3 Raum löschen**
+- Neue Nachricht `close` (nur Host): alle Mitglieder zurück ins Menü mit Hinweis, Raum wird entfernt. Host sieht "Raum löschen" (mit Rückfrage), andere "Verlassen".
+- Test in der Raum-Logik.
+
+## Phase 7: Themen und Unterthemen (REQUIREMENTS.md, Abschnitt 7b)
+
+☐ **7.1 Format und Laden**
+- Feld `topic` im Validator (Liste, 1 bis 4 Ebenen, je höchstens 40 Zeichen). `Pack.topic: string[]`.
+- Themenbaum aus dem Store berechnen (Normalisierung, Anzeigename bevorzugt aus dem allgemeinen Pool). Tests.
+
+☐ **7.2 Auswahl im Spiel**
+- Einstellungen: `topics: string[]` (Pfad-Schlüssel) zusätzlich zu `packs`, `includeCommunity: boolean`. `questionsFor` vereinigt beides. Keine Auswahl = allgemeiner Pool. Tests.
+- `/api/packs` liefert den Baum.
+
+☐ **7.3 Lobby: Themenbaum**
+- Aufklappbar, Häkchen mit Teilauswahl-Strich, Fragenzahl pro Knoten, Suchfeld, Schalter "Community-Pakete einbeziehen".
+
+☐ **7.4 Thema beim Upload und im Prompt**
+- Upload mit optionalem Thema (Vorschläge aus dem Baum): Server schreibt `topic` in die Datei. Prompt-Feld "Thema" setzt `topic` im Prompt.
+- Bestehende ERP-Pakete im Branch `content` bekommen ein Thema.
+
+☐ **7.5** Smoke-Test, Browser-Test, Doku.
 
 ## Einmalige Einrichtung auf der VM (machst du, ich liefere die Befehle)
 
