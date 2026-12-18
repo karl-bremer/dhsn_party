@@ -47,23 +47,23 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 3: Upload (Backend)
 
-☐ **3.1 Datenbank**
+☑ **3.1 Datenbank**
 - Tabellen `packs` (id, owner, pool, local_id, title, file, created_at, updated_at) und `pack_versions` (pack_id, source, by, at).
 - Beim Start: Community-Dateien ohne Eintrag werden nachgetragen.
 
-☐ **3.2 Service `CustomContent`**
+☑ **3.2 Service `CustomContent`**
 - `upload(user, source)`: Größe prüfen, validieren, Limits (30 Pakete, 20 Uploads/h), atomar schreiben nach `content/custom/<user>/<pack-id>.yaml`, Version sichern, Reload.
 - `replace` = Upload mit vorhandener ID (Client fragt vorher nach).
 - `delete(user, packId)`, `download(packId)` (beide Pools).
 - Alle Dateioperationen nacheinander (wie `AdminService.busy`).
 - Tests ohne Netzwerk mit temporärem Ordner.
 
-☐ **3.3 API**
-- `POST /api/content/upload` (Text-Body, kein Multipart nötig), Antwort mit Fehlern/Warnungen inkl. Zeile.
-- `GET /api/content/mine`, `DELETE /api/content/packs/:id`, `GET /api/content/packs/:id/download`.
-- `GET /api/content/prompt`, `GET /api/content/example`.
+☑ **3.3 API**
+- `POST /api/content/upload` (JSON `{ source, replace }`, kein Multipart nötig), Antwort mit Fehlern/Warnungen inkl. Zeile.
+- `GET /api/content/mine`, `DELETE /api/content/packs/:id`, `GET /api/content/packs/:id/download` (`:id` URL-kodiert, z. B. `anna%2Ferp`).
+- `GET /api/content/prompt`, `GET /api/content/example` (`?download` für Datei). Im Image liegen beide unter `/app/templates/`.
 
-☐ **3.4 Vorschläge für Besitzer**
+☑ **3.4 Vorschläge für Besitzer**
 - Entscheidungslogik aus `AdminService` herauslösen, damit sie für Admins (`general`) und Besitzer (`custom`) gleich funktioniert.
 - `GET /api/content/suggestions`, `POST /api/content/suggestions/:id` nur für den Besitzer des Pakets.
 - Admin-Seite zeigt nur noch Vorschläge zu `general`.

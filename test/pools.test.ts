@@ -1,35 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadContent, loadFlat } from '../src/content/loader.ts';
 import { applyChangeToFile } from '../src/content/edit.ts';
 import { DEFAULT_MATCH_OPTIONS } from '../src/content/match.ts';
 import { questionsFor } from '../src/server/room.ts';
-import { settings } from './helpers.ts';
-
-export function packYaml(pack: string, questionIds: string[], title = pack): string {
-  const qs = questionIds
-    .map(
-      (id) => `  - id: ${id}
-    type: set
-    prompt: Frage ${id}
-    answers: [Alpha, Bravo, Charlie, Delta, Echo]`,
-    )
-    .join('\n');
-  return `pack: ${pack}\ntitle: ${title}\nquestions:\n${qs}\n`;
-}
-
-export function tempContent(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'lern-party-'));
-  for (const [rel, src] of Object.entries(files)) {
-    const p = join(dir, rel);
-    mkdirSync(join(p, '..'), { recursive: true });
-    writeFileSync(p, src);
-  }
-  return dir;
-}
+import { packYaml, settings, tempContent } from './helpers.ts';
 
 test('Pools: allgemein ohne Präfix, Community mit Besitzer-Präfix', () => {
   const dir = tempContent({

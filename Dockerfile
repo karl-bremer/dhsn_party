@@ -11,6 +11,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
 COPY public ./public
+# KI-Prompt und Beispielpaket für die Seite "Meine Inhalte"
+COPY content/PROMPT.md content/beispiel/erp-beispiel.yaml ./templates/
 
 # content/ und data/ kommen als Volumes von außen (siehe docker-compose.yml)
 RUN mkdir -p /app/data /app/content && chown -R node:node /app

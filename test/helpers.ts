@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Clock } from '../src/game/game.ts';
 import type { Answer, Question } from '../src/content/types.ts';
 import { DEFAULT_SETTINGS, type GameSettings } from '../src/game/settings.ts';
@@ -59,4 +62,27 @@ export function orderedQuestion(id: string, labels: string[]): Question {
 /** Feste Zündzeit (min = max), damit Tests deterministisch sind. */
 export function settings(over: Partial<GameSettings> = {}): GameSettings {
   return { ...DEFAULT_SETTINGS, fuseMinMs: 20_000, fuseMaxMs: 20_000, minTurnMs: 8_000, revealMs: 5_000, startHearts: 3, ...over };
+}
+
+/** Minimales gültiges Paket mit set-Fragen (5 Antworten). */
+export function packYaml(pack: string, questionIds: string[], title = pack): string {
+  const qs = questionIds
+    .map(
+      (id) => `  - id: ${id}
+    type: set
+    prompt: Frage ${id}
+    answers: [Alpha, Bravo, Charlie, Delta, Echo]`,
+    )
+    .join('\n');
+  return `pack: ${pack}\ntitle: ${title}\nquestions:\n${qs}\n`;
+}
+
+export function tempContent(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'lern-party-'));
+  for (const [rel, src] of Object.entries(files)) {
+    const p = join(dir, rel);
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, src);
+  }
+  return dir;
 }

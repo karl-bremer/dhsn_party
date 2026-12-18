@@ -3,4 +3,5 @@ data
 .git
 .env
 content_key
-content
+content/general
+content/custom
