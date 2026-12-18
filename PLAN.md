@@ -6,24 +6,24 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 1: Inhalte nach Pools laden (Backend, ohne sichtbare Änderung)
 
-☐ **1.1 Pool-Modell**
+☑ **1.1 Pool-Modell**
 - `Pack` bekommt `pool: 'general' | 'custom'`, `owner?: string`, `localId` (ID wie in der Datei).
 - `loadContent` liest `content/general/` und `content/custom/<benutzer>/` getrennt. In `custom` werden Paket- und Frage-IDs mit `<benutzer>/` versehen.
 - Kollisionen werden pro Pool geprüft. Eine fehlerhafte Community-Datei überspringt nur dieses Paket.
 - Tests: Präfix, Kollisionen, Fehler isoliert.
 
-☐ **1.2 Zurückschreiben mit Präfix**
+☑ **1.2 Zurückschreiben mit Präfix**
 - `applyChangeToFile` sucht die Frage über die lokale ID (Präfix entfernen).
 - Tests in `test/edit.test.ts`.
 
-☐ **1.3 Lobby-Logik**
+☑ **1.3 Lobby-Logik**
 - "Alle Pakete" (`settings.packs = []`) = alle Pakete aus `general`.
 - `/api/packs` liefert `pool` und `owner`.
 - Test für `questionsFor`.
 
-☐ **1.4 Ordner umstellen**
-- Lokal: `content/general/` ist in `main` per `.gitignore` ausgeschlossen, ebenso `content/custom/`.
-- `content/beispiel/erp-beispiel.yaml` → `content/beispiel.yaml` (Vorlage, wird nicht geladen). `npm run validate` prüft weiterhin Beispiel und Pools.
+☑ **1.4 Ordner umstellen**
+- `content/custom/` per `.gitignore` ausschließen (`content/general/` folgt in 2.1).
+- ERP-Pakete nach `content/general/`. `content/beispiel/erp-beispiel.yaml` bleibt als Vorlage liegen und wird vom Server nicht mehr geladen (nur `general/` und `custom/`). CI prüft Pools und Beispiel.
 - CI-Job `validate` anpassen.
 
 ## Phase 2: Branch `content` für den allgemeinen Pool
