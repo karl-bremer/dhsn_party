@@ -1,4 +1,6 @@
 import { ICONS, T } from './texts.js';
+import { onLogout, setNav } from './nav.js';
+import { allPacks, applyFilter, applyIndeterminate, buildTree, compress, renderTree, selectedSet } from './topictree.js';
 
 // ------------------------------------------------------------------ Hilfen
 const $ = (id) => document.getElementById(id);
@@ -62,9 +64,7 @@ let accessPassword = '';
 
 function showLogin() {
   screen('login');
-  show('logout', false);
-  show('admin-link', false);
-  $('me').textContent = '';
+  setNav(null);
   loginStep(1);
 }
 
@@ -141,9 +141,7 @@ $('login-form').addEventListener('submit', async (e) => {
 });
 
 function afterLogin(needsDisclaimer) {
-  $('me').textContent = me.displayName;
-  show('logout');
-  show('admin-link', !!me.isAdmin);
+  setNav(me, 'play');
   loadPacks().then(() => state && render());
   if (needsDisclaimer) return screen('disclaimer');
   connect();
@@ -154,13 +152,11 @@ $('disclaimer-ok').addEventListener('click', async () => {
   connect();
 });
 
-$('logout').addEventListener('click', async () => {
+onLogout(() => {
   if (ws) {
     replaced = true;
     ws.close();
   }
-  await api('/api/logout', {});
-  location.href = '/';
 });
 
 // ------------------------------------------------------------------ WebSocket
@@ -206,6 +202,7 @@ function onMessage(m) {
       }
       history.replaceState(null, '', '/');
       screen('menu');
+      $('menu-error').textContent = m.notice ?? '';
       return;
     case 'room':
       if (pendingJoin && pendingJoin !== m.code) {
@@ -214,7 +211,11 @@ function onMessage(m) {
         pendingJoin = null;
         send({ t: 'join', code });
       } else pendingJoin = null;
-      if (state?.code !== m.code) customFuse = null;
+      if (state?.code !== m.code) {
+        customFuse = null;
+        treeExpanded = null;
+        treeSearch = '';
+      }
       state = m;
       if (location.pathname !== `/r/${m.code}`) history.replaceState(null, '', `/r/${m.code}`);
       return render();
@@ -255,7 +256,10 @@ $('join-form').addEventListener('submit', (e) => {
   $('menu-error').textContent = '';
   send({ t: 'join', code: $('join-code').value.trim().toUpperCase() });
 });
-$('lobby-leave').addEventListener('click', () => send({ t: 'leave' }));
+$('lobby-leave').addEventListener('click', () => {
+  if (!isHost()) return send({ t: 'leave' });
+  if (confirm(T.closeRoomConfirm)) send({ t: 'close' });
+});
 $('ended-leave').addEventListener('click', () => send({ t: 'leave' }));
 $('copy-link').addEventListener('click', async () => {
   const link = `${location.origin}/r/${state.code}`;
@@ -298,6 +302,7 @@ function renderLobby() {
   const host = isHost();
   show('start-game', host);
   show('wait-host', !host);
+  $('lobby-leave').textContent = host ? T.closeRoom : T.leave;
   $('start-game').disabled = connected < 2 || state.availableQuestions === 0;
   $('lobby-info').textContent = `${T.questionsAvailable(state.availableQuestions)}${connected < 2 ? ' · ' + T.needPlayers : ''}`;
 }
@@ -317,6 +322,13 @@ const ALL_NUMBER_FIELDS = [...RULE_FIELDS, ...FUSE_FIELDS, ...OTHER_TIME_FIELDS]
 
 /** true, solange der Host die Zündzeiten bewusst selbst einstellt (Checkbox aus). */
 let customFuse = null;
+/** Aufgeklappte Themen (null = Standard: oberste Ebene offen) und Suchtext im Themenbaum. */
+let treeExpanded = null;
+let treeSearch = '';
+
+function currentTree(s) {
+  return buildTree(packs, { includeCommunity: s.includeCommunity, noTopicLabel: T.s_noTopic });
+}
 const fuseIsDefault = (s, d) => FUSE_FIELDS.every(([f]) => s[f] === d[f]);
 const sec = (ms) => Math.round(ms / 1000);
 
@@ -330,24 +342,27 @@ function renderSettings() {
   const d = state.defaults;
   const host = isHost();
   const custom = customFuse ?? !fuseIsDefault(s, d);
-  const key = JSON.stringify({ s, host, custom, packs: packs.map((p) => p.id) });
+  const key = JSON.stringify({ s, host, custom, packs });
   show('settings-warning', false);
   if (key === settingsKey) return;
   settingsKey = key;
   const dis = !host;
   const attr = (on) => (on ? 'disabled' : '');
-  const allPacks = s.packs.length === 0;
+  const tree = currentTree(s);
+  if (!treeExpanded) treeExpanded = new Set(tree.children.map((n) => n.key));
+  const hasCommunity = packs.some((p) => p.pool === 'custom');
 
   // 1. Inhalte
-  let html = `<div class="sgroup"><h3>${T.g_content}</h3><div class="sgrid">
-    <div class="checklist"><div class="sublabel">${T.s_packs}</div>
-      <label><input type="checkbox" name="allPacks" ${allPacks ? 'checked' : ''} ${attr(dis)}> ${T.s_packsAll}</label>
-      ${packs
-        .map(
-          (p) => `<label class="indent"><input type="checkbox" name="pack" value="${esc(p.id)}" ${allPacks || s.packs.includes(p.id) ? 'checked' : ''} ${attr(dis || allPacks)}> ${esc(p.title)} <span class="muted">(${p.questions})</span></label>`,
-        )
-        .join('')}
+  let html = `<div class="sgroup"><h3>${T.g_content}</h3>
+    <div class="tree-tools">
+      <input type="search" id="tree-search" placeholder="${esc(T.s_search)}" value="${esc(treeSearch)}" autocomplete="off">
+      <label class="check"><input type="checkbox" name="includeCommunity" ${s.includeCommunity ? 'checked' : ''} ${attr(dis)}> ${T.s_includeCommunity}</label>
     </div>
+    ${s.includeCommunity && !hasCommunity ? `<small class="muted">${T.s_noCustom}</small>` : ''}
+    <small class="muted">${!s.topics.length && !s.packs.length ? T.s_allGeneralHint : ''}</small>
+    <div id="tree-box">${renderTree(tree, { sel: selectedSet(s, tree), expanded: treeExpanded, disabled: dis, types: s.types, esc, T })}</div>
+    <p id="tree-empty" class="muted hidden">${T.s_noMatch}</p>
+    <div class="sgrid">
     <div class="checklist"><div class="sublabel">${T.s_types}</div>
       <label><input type="checkbox" name="type" value="set" ${s.types.includes('set') ? 'checked' : ''} ${attr(dis)}> ${T.s_type_set}</label>
       <label><input type="checkbox" name="type" value="ordered" ${s.types.includes('ordered') ? 'checked' : ''} ${attr(dis)}> ${T.s_type_ordered}</label>
@@ -370,12 +385,34 @@ function renderSettings() {
   </div>`;
 
   $('settings-form').innerHTML = html;
+  applyIndeterminate($('tree-box'));
+  if (treeSearch) $('tree-empty').classList.toggle('hidden', applyFilter($('tree-box'), treeSearch));
 }
+
+// Themenbaum: Auf- und Zuklappen und Suche ändern nur die Anzeige, nicht die Einstellungen.
+$('settings-form').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-toggle]');
+  if (!btn) return;
+  const li = btn.closest('.tnode');
+  const open = !li.classList.contains('open');
+  li.classList.toggle('open', open);
+  btn.textContent = open ? '▾' : '▸';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? T.s_collapse : T.s_expand);
+  if (open) treeExpanded.add(btn.dataset.toggle);
+  else treeExpanded.delete(btn.dataset.toggle);
+});
+$('settings-form').addEventListener('input', (e) => {
+  if (e.target.id !== 'tree-search') return;
+  treeSearch = e.target.value;
+  $('tree-empty').classList.toggle('hidden', applyFilter($('tree-box'), treeSearch));
+});
 
 $('settings-form').addEventListener('change', (e) => {
   if (!isHost()) return;
   const f = $('settings-form');
   const target = e.target;
+  if (target.id === 'tree-search') return;
   const s = { ...state.settings };
 
   if (target.name === 'defaultFuse') {
@@ -400,13 +437,34 @@ $('settings-form').addEventListener('change', (e) => {
     const v = Number(el.value);
     if (Number.isFinite(v)) s[field] = v * factor;
   }
-  if (f.elements.allPacks.checked) s.packs = [];
-  else s.packs = [...f.querySelectorAll('input[name=pack]:checked')].map((x) => x.value);
-  if (target.name === 'allPacks' && !target.checked) s.packs = packs.map((p) => p.id);
+  // Themenbaum: gewählte Pakete ändern, dann wieder zu ganzen Themen verdichten.
+  if (target.dataset.topic !== undefined || target.dataset.pack !== undefined) {
+    const tree = currentTree(s);
+    const sel = selectedSet(s, tree);
+    const node = target.dataset.topic !== undefined ? findNode(tree, target.dataset.topic) : null;
+    const ids = node ? allPacks(node).map((p) => p.id) : [target.dataset.pack];
+    for (const id of ids) target.checked ? sel.add(id) : sel.delete(id);
+    if (!sel.size) {
+      toast(T.s_needOne);
+      settingsKey = '';
+      return renderSettings();
+    }
+    Object.assign(s, compress(tree, sel));
+  }
+  if (target.name === 'includeCommunity') s.includeCommunity = target.checked;
   s.types = [...f.querySelectorAll('input[name=type]:checked')].map((x) => x.value);
   if (!s.types.length) s.types = state.settings.types;
   send({ t: 'settings', settings: s });
 });
+
+function findNode(node, key) {
+  if (node.key === key) return node;
+  for (const c of node.children) {
+    const hit = findNode(c, key);
+    if (hit) return hit;
+  }
+  return null;
+}
 
 $('start-game').addEventListener('click', () => {
   $('lobby-error').textContent = '';

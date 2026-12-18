@@ -1,6 +1,7 @@
 import type { ContentStore } from '../content/loader.ts';
 import type { MatchOptions } from '../content/match.ts';
-import type { Question } from '../content/types.ts';
+import { packInTopics, topicKeys } from '../content/topics.ts';
+import type { Pack, Question } from '../content/types.ts';
 import { Game, type GameEvent, type GameView } from '../game/game.ts';
 import { sanitizeSettings, type GameSettings } from '../game/settings.ts';
 import type { Db } from './db.ts';
@@ -44,6 +45,30 @@ export interface RoomState {
   names: Record<string, string>;
   game: GameView | null;
   availableQuestions: number;
+}
+
+/** Schlüssel aller Themen im Store (für die Prüfung der Einstellungen). */
+export function knownTopics(store: ContentStore): Set<string> {
+  const out = new Set<string>();
+  for (const p of store.packs.values()) for (const k of topicKeys(p.topic)) out.add(k);
+  return out;
+}
+
+/**
+ * Pakete eines Spiels:
+ * - keine Auswahl: alle Pakete des allgemeinen Pools
+ * - sonst: Pakete in gewählten Themen (Community nur mit includeCommunity) und einzeln gewählte Pakete
+ */
+export function packsFor(store: ContentStore, settings: GameSettings): Pack[] {
+  const all = [...store.packs.values()];
+  if (!settings.topics.length && !settings.packs.length) return all.filter((p) => p.pool === 'general');
+  const topics = new Set(settings.topics);
+  const picked = new Set(settings.packs);
+  return all.filter((p) => (p.pool === 'general' || settings.includeCommunity) && (picked.has(p.id) || packInTopics(p, topics)));
+}
+
+export function questionsFor(store: ContentStore, settings: GameSettings): Question[] {
+  return packsFor(store, settings).flatMap((p) => p.questions.filter((q) => settings.types.includes(q.type)));
 }
 
 export class Room {
@@ -128,7 +153,10 @@ export class Room {
     switch (msg.t) {
       case 'settings':
         if (!isHost || (g && g.phase !== 'ended')) return;
-        this.settings = sanitizeSettings(msg.settings, this.settings, new Set(this.hub.deps.getStore().packs.keys()));
+        {
+          const store = this.hub.deps.getStore();
+          this.settings = sanitizeSettings(msg.settings, this.settings, new Set(store.packs.keys()), knownTopics(store));
+        }
         this.queueBroadcast();
         return;
       case 'start':
@@ -169,22 +197,10 @@ export class Room {
     }
   }
 
-  private questionsFor(settings: GameSettings): Question[] {
-    const store = this.hub.deps.getStore();
-    const packs = settings.packs.length ? settings.packs : [...store.packs.keys()];
-    const out: Question[] = [];
-    for (const id of packs) {
-      const pack = store.packs.get(id);
-      if (!pack) continue;
-      for (const q of pack.questions) if (settings.types.includes(q.type)) out.push(q);
-    }
-    return out;
-  }
-
   private start(host: string): void {
     const players = [...this.members.values()].filter((m) => m.conn).map((m) => m.name);
     if (players.length < 2) return this.sendTo(host, { t: 'error', message: 'Mindestens 2 verbundene Spieler nötig.' });
-    const questions = this.questionsFor(this.settings);
+    const questions = questionsFor(this.hub.deps.getStore(), this.settings);
     if (!questions.length) return this.sendTo(host, { t: 'error', message: 'Keine Fragen für die gewählten Pakete und Fragetypen.' });
 
     this.endGameObject();
@@ -269,7 +285,7 @@ export class Room {
       })),
       names: Object.fromEntries(this.names),
       game: g ? g.view() : null,
-      availableQuestions: this.questionsFor(this.settings).length,
+      availableQuestions: questionsFor(this.hub.deps.getStore(), this.settings).length,
     };
   }
 
@@ -349,6 +365,13 @@ export class Hub {
         this.leaveRoom(name);
         conn.send({ t: 'menu' });
         return;
+      case 'close': {
+        const room = this.roomOf(name);
+        if (!room) return conn.send({ t: 'menu' });
+        if (room.host !== name) return conn.send({ t: 'error', message: 'Nur der Host kann den Raum löschen.' });
+        this.closeRoom(room, name);
+        return;
+      }
       default:
         this.roomOf(name)?.handle(name, msg);
     }
@@ -364,6 +387,16 @@ export class Hub {
     if (!room) return;
     room.remove(name);
     if (room.playerCount === 0) this.deleteRoom(room);
+  }
+
+  /** Host löscht den Raum: alle Mitglieder zurück ins Menü, laufendes Spiel wird abgebrochen. */
+  private closeRoom(room: Room, by: string): void {
+    const notice = `${this.deps.displayName(by)} hat den Raum ${room.code} gelöscht.`;
+    for (const n of room.members.keys()) {
+      if (n === by) this.conns.get(n)?.send({ t: 'menu' });
+      else this.conns.get(n)?.send({ t: 'menu', notice });
+    }
+    this.deleteRoom(room);
   }
 
   private roomOf(name: string): Room | undefined {

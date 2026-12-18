@@ -1,13 +1,16 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize as normalizePath, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { formatIssue, loadContent, type ContentStore } from '../content/loader.ts';
+import { topicLabels, topicPath } from '../content/topics.ts';
 import { AdminService } from './admin.ts';
+import { CustomContent, packSource, summary } from './custom.ts';
+import { SuggestionService, type SuggestionScope } from './suggestions.ts';
 import { Auth, type Session } from './auth.ts';
 import { loadConfig } from './config.ts';
-import { openDb } from './db.ts';
+import { openDb, Serial } from './db.ts';
 import { Hub, type Conn } from './room.ts';
 
 const config = loadConfig();
@@ -16,29 +19,56 @@ if (!config.accessPassword) {
   process.exit(1);
 }
 
-const PUBLIC_DIR = resolve(fileURLToPath(new URL('../../public', import.meta.url)));
+const APP_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const PUBLIC_DIR = join(APP_ROOT, 'public');
+/** KI-Prompt und Beispielpaket: im Image unter templates/, im Repository unter content/. */
+const TEMPLATES = existsSync(join(APP_ROOT, 'templates'))
+  ? { prompt: join(APP_ROOT, 'templates', 'PROMPT.md'), example: join(APP_ROOT, 'templates', 'erp-beispiel.yaml') }
+  : { prompt: join(APP_ROOT, 'content', 'PROMPT.md'), example: join(APP_ROOT, 'content', 'beispiel', 'erp-beispiel.yaml') };
 const db = openDb(config.dataDir);
 const auth = new Auth(db, config.accessPassword);
 
 let store: ContentStore = loadContent(config.contentDir, config.match);
-function reloadContent(): void {
-  const next = loadContent(config.contentDir, config.match);
-  for (const i of next.issues) console.log(formatIssue(i));
-  store = next;
-  console.log(`Inhalte geladen: ${store.packs.size} Pakete, ${store.questions.size} Fragen.`);
+const serial = new Serial(); // alle Schreibzugriffe auf Content-Dateien nacheinander
+function logStore(): void {
+  for (const i of store.issues) console.log(formatIssue(i));
+  const custom = [...store.packs.values()].filter((p) => p.pool === 'custom').length;
+  console.log(`Inhalte geladen: ${store.packs.size} Pakete (${store.packs.size - custom} allgemein, ${custom} Community), ${store.questions.size} Fragen.`);
 }
-for (const i of store.issues) console.log(formatIssue(i));
-console.log(`Inhalte geladen: ${store.packs.size} Pakete, ${store.questions.size} Fragen.`);
+function reloadContent(): void {
+  store = loadContent(config.contentDir, config.match);
+  logStore();
+  custom.syncRows();
+}
+logStore();
 
 const displayNameStmt = db.prepare('SELECT display_name FROM players WHERE name = ?');
+const displayNameOf = (name: string) => (displayNameStmt.get(name) as { display_name: string } | undefined)?.display_name ?? name;
 const hub = new Hub({
   db,
   getStore: () => store,
   match: config.match,
   defaults: config.defaults,
-  displayName: (name) => (displayNameStmt.get(name) as { display_name: string } | undefined)?.display_name ?? name,
+  displayName: displayNameOf,
 });
-const admin = new AdminService(db, config, () => store, reloadContent);
+const admin = new AdminService(db, config, () => store, reloadContent, serial);
+const custom = new CustomContent({ db, config, getStore: () => store, reload: reloadContent, serial });
+custom.syncRows();
+const suggestions = new SuggestionService({
+  db,
+  config,
+  getStore: () => store,
+  reload: reloadContent,
+  serial,
+  log: (actor, action, details) => admin.log(actor, action, details),
+  afterChange: async ({ actor, pack, file, summary: what }) => {
+    if (pack.pool === 'general') return admin.commitGeneral(file, `${what} (Admin ${actor})`, actor);
+    custom.recordChange(pack, actor);
+    return null;
+  },
+});
+const ownerScope = (name: string): SuggestionScope => ({ kind: 'owner', owner: name });
+const GENERAL: SuggestionScope = { kind: 'general' };
 
 // ------------------------------------------------------------------ HTTP-Helfer
 
@@ -72,16 +102,29 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(JSON.stringify(body));
 }
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readBody(req: IncomingMessage, maxBytes = 64 * 1024): Promise<Record<string, unknown>> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > 64 * 1024) throw new Error('Body zu groß');
+    if (size > maxBytes) throw new HttpError(413, 'Die Anfrage ist zu groß.');
     chunks.push(chunk as Buffer);
   }
   if (!chunks.length) return {};
-  const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'Ungültige Anfrage.');
+  }
   return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
 }
 
@@ -167,29 +210,79 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return json(res, 200, { ok: true });
     }
     if (path === '/api/packs') {
+      const labels = topicLabels(store.packs.values());
       return json(res, 200, {
-        packs: [...store.packs.values()].map((p) => ({
-          id: p.id,
-          title: p.title,
-          questions: p.questions.length,
-          set: p.questions.filter((q) => q.type === 'set').length,
-          ordered: p.questions.filter((q) => q.type === 'ordered').length,
-        })),
+        packs: [...store.packs.values()].map((p) => ({ ...summary(p), topicPath: topicPath(p, labels), ownerName: p.owner ? displayNameOf(p.owner) : null })),
       });
+    }
+
+    // ---------------------------------------------------------------- Eigene Inhalte
+    if (path.startsWith('/api/content/')) {
+      if (path === '/api/content/mine' && method === 'GET') {
+        // Vorhandene Themen als Vorschläge für Prompt und Upload, z. B. "Semester 3 › ERP"
+        const labels = topicLabels(store.packs.values());
+        const topics = [...new Set([...store.packs.values()].flatMap((p) => topicPath(p, labels).map((_, i, a) => a.slice(0, i + 1).map((t) => t.label).join(' › '))))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+        return json(res, 200, { packs: custom.mine(session.name), openSuggestions: suggestions.openCount(ownerScope(session.name)), topics });
+      }
+      if (path === '/api/content/upload' && method === 'POST') {
+        const body = await readBody(req, 1024 * 1024);
+        const r = await custom.upload(session.name, body.source, body.replace === true, body.topic);
+        return json(res, r.status, r.body);
+      }
+      const pm = path.match(/^\/api\/content\/packs\/([^/]+)(\/download)?$/);
+      if (pm) {
+        const id = decodeURIComponent(pm[1]);
+        if (pm[2] && method === 'GET') {
+          const f = packSource(store, id);
+          if (!f) return json(res, 404, { error: 'Paket nicht gefunden.' });
+          res.writeHead(200, {
+            'content-type': 'application/yaml; charset=utf-8',
+            'content-disposition': `attachment; filename="${f.filename}"`,
+            'cache-control': 'no-store',
+          });
+          return void res.end(f.source);
+        }
+        if (!pm[2] && method === 'DELETE') {
+          const r = await custom.delete(session.name, id);
+          return json(res, r.status, r.body);
+        }
+      }
+      if ((path === '/api/content/prompt' || path === '/api/content/example') && method === 'GET') {
+        const file = path.endsWith('prompt') ? TEMPLATES.prompt : TEMPLATES.example;
+        if (!existsSync(file)) return json(res, 404, { error: 'Nicht vorhanden.' });
+        const download = url.searchParams.has('download');
+        res.writeHead(200, {
+          'content-type': `${path.endsWith('prompt') ? 'text/markdown' : 'application/yaml'}; charset=utf-8`,
+          'cache-control': 'no-cache',
+          ...(download ? { 'content-disposition': `attachment; filename="${path.endsWith('prompt') ? 'PROMPT.md' : 'beispiel.yaml'}"` } : {}),
+        });
+        return void res.end(readFileSync(file, 'utf8'));
+      }
+      if (path === '/api/content/suggestions' && method === 'GET') {
+        return json(res, 200, { suggestions: suggestions.list(url.searchParams.get('status') ?? 'open', ownerScope(session.name)) });
+      }
+      const sm = path.match(/^\/api\/content\/suggestions\/(\d+)$/);
+      if (sm && method === 'POST') {
+        const r = await suggestions.decide(session.name, Number(sm[1]), await readBody(req), ownerScope(session.name));
+        return json(res, r.status, r.body);
+      }
     }
 
     if (path.startsWith('/api/admin/')) {
       if (!session.isAdmin) return json(res, 403, { error: 'Nur für Admins.' });
       if (path === '/api/admin/suggestions' && method === 'GET') {
-        return json(res, 200, { suggestions: admin.list(url.searchParams.get('status') ?? 'open') });
+        return json(res, 200, { suggestions: suggestions.list(url.searchParams.get('status') ?? 'open', GENERAL) });
       }
       const m = path.match(/^\/api\/admin\/suggestions\/(\d+)$/);
       if (m && method === 'POST') {
-        const r = await admin.decide(session.name, Number(m[1]), await readBody(req));
+        const r = await suggestions.decide(session.name, Number(m[1]), await readBody(req), GENERAL);
         return json(res, r.status, r.body);
       }
       if (path === '/api/admin/content-issues') {
-        return json(res, 200, { issues: store.issues });
+        return json(res, 200, { issues: store.issues, git: admin.gitStatus() });
+      }
+      if (path === '/api/admin/content/sync' && method === 'POST') {
+        return json(res, 200, await admin.syncGeneral(session.name));
       }
     }
     return json(res, 404, { error: 'Unbekannt.' });
@@ -201,12 +294,18 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   if (path === '/' || /^\/r\/[A-Za-z]{4}\/?$/.test(path)) return serveFile(res, join(PUBLIC_DIR, 'index.html'));
   if (path === '/admin' || path === '/admin/') return serveFile(res, join(PUBLIC_DIR, 'admin.html'));
+  if (path === '/inhalte' || path === '/inhalte/') return serveFile(res, join(PUBLIC_DIR, 'inhalte.html'));
   if (serveStatic(req, res, path)) return;
   res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
 }
 
 const server = createServer((req, res) => {
   handle(req, res).catch((err) => {
+    if (err instanceof HttpError) {
+      if (!res.headersSent) json(res, err.status, { error: err.message });
+      else res.end();
+      return;
+    }
     console.error(err);
     if (!res.headersSent) json(res, 500, { error: 'Serverfehler.' });
     else res.end();

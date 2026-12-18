@@ -136,6 +136,69 @@ b.send({ t: 'leave' });
 const end = await a.waitFor((m) => m.t === 'room' && m.phase === 'ended', 'Spielende');
 assert((end as any).game.winner === ADMIN.toLowerCase(), 'Wer übrig bleibt, gewinnt');
 
+// ---------------------------------------------------------------- Community-Pool
+const post = (path: string, cookie: string, body: unknown, method = 'POST') =>
+  fetch(`${BASE}${path}`, { method, headers: { cookie, 'content-type': 'application/json', origin: BASE }, body: JSON.stringify(body) });
+const get = (path: string, cookie: string) => fetch(`${BASE}${path}`, { headers: { cookie } });
+
+const PACK = `pack: smoke-paket
+title: Smoke-Paket
+questions:
+  - id: farben
+    type: set
+    prompt: Nenne Farben
+    answers: [Rot, Grün, Blau, Gelb, Schwarz, Weiß]
+`;
+const PACK_ID = 'ben_smoke/smoke-paket';
+await post(`/api/content/packs/${encodeURIComponent(PACK_ID)}`, ben.cookie, {}, 'DELETE'); // Reste eines früheren Laufs
+
+const bad = await post('/api/content/upload', ben.cookie, { source: 'pack: x\ntitle: X\nquestions: [' });
+const badBody = await bad.json();
+assert(bad.status === 422 && badBody.issues?.[0]?.line, 'kaputte Datei wird mit Zeilennummer abgelehnt');
+const up = await post('/api/content/upload', ben.cookie, { source: PACK });
+assert(up.status === 200, 'Paket hochgeladen');
+const again2 = await post('/api/content/upload', ben.cookie, { source: PACK });
+assert(again2.status === 409, 'erneuter Upload fragt nach (Ersetzen)');
+const packs = await get('/api/packs', ben.cookie).then((r) => r.json());
+const community = packs.packs.find((p: any) => p.id === PACK_ID);
+assert(community?.pool === 'custom' && community.owner === 'ben_smoke', 'Paket steht als Community-Paket in der Lobby-Liste');
+const delOther = await post(`/api/content/packs/${encodeURIComponent(PACK_ID)}`, adminLogin.cookie, {}, 'DELETE');
+assert(delOther.status === 404, 'fremde Pakete kann man nicht löschen (auch Admins nicht)');
+
+a.send({ t: 'again' });
+await a.waitFor((m) => m.t === 'room' && m.phase === 'lobby', 'Lobby');
+b.send({ t: 'join', code });
+await a.waitFor((m) => m.t === 'room' && (m.members as unknown[]).length === 2, 'ben wieder im Raum');
+a.send({ t: 'settings', settings: { packs: [PACK_ID], includeCommunity: true, types: ['set'], fuseMinMs: 30000, fuseMaxMs: 30000, revealMs: 2000 } });
+await a.waitFor((m) => m.t === 'room' && (m.settings as any).packs[0] === PACK_ID, 'Community-Paket gewählt');
+a.send({ t: 'start' });
+const started2 = (await a.waitFor((m) => m.t === 'room' && m.phase === 'question', 'Spiel 2 gestartet')) as any;
+assert(started2.game.question.id === 'ben_smoke/farben', 'Frage aus dem Community-Paket (mit Präfix)');
+const holder2 = started2.game.holder === ADMIN.toLowerCase() ? a : b;
+holder2.send({ t: 'submit', text: 'Türkis' });
+await a.waitFor((m) => m.t === 'room' && (m as any).game?.rejected?.raw === 'Türkis', 'Türkis abgelehnt');
+a.send({ t: 'accept' });
+await a.waitFor((m) => m.t === 'room' && (m as any).game?.question?.named?.some((n: any) => n.label === 'Türkis'), 'Türkis angenommen');
+
+const adminSugg = await get('/api/admin/suggestions', adminLogin.cookie).then((r) => r.json());
+assert(!adminSugg.suggestions.some((s: any) => s.raw === 'Türkis'), 'Admins sehen Vorschläge zu Community-Paketen nicht');
+const ownSugg = await get('/api/content/suggestions', ben.cookie).then((r) => r.json());
+const tuerkis = ownSugg.suggestions.find((s: any) => s.raw === 'Türkis');
+assert(tuerkis, 'Besitzer sieht den Vorschlag unter "Meine Inhalte"');
+const otherSugg = await get('/api/content/suggestions', adminLogin.cookie).then((r) => r.json());
+assert(!otherSugg.suggestions.some((s: any) => s.raw === 'Türkis'), 'andere Nutzer sehen ihn nicht');
+const decide = await post(`/api/content/suggestions/${tuerkis.id}`, ben.cookie, { action: 'new_answer', optional: true, difficulty: 2 });
+assert(decide.status === 200, 'Besitzer übernimmt den Vorschlag als neue Antwort');
+const dl = await get(`/api/content/packs/${encodeURIComponent(PACK_ID)}/download`, adminLogin.cookie);
+assert(dl.status === 200 && (await dl.text()).includes('Türkis'), 'Download (für alle) enthält die neue Antwort');
+
+b.send({ t: 'leave' });
+await a.waitFor((m) => m.t === 'room' && m.phase === 'ended', 'Spielende 2');
+const del = await post(`/api/content/packs/${encodeURIComponent(PACK_ID)}`, ben.cookie, {}, 'DELETE');
+assert(del.status === 200, 'Besitzer löscht sein Paket');
+const packs2 = await get('/api/packs', ben.cookie).then((r) => r.json());
+assert(!packs2.packs.some((p: any) => p.id === PACK_ID), 'gelöschtes Paket ist nicht mehr spielbar');
+
 a.close();
 b.close();
 console.log('\nAlles ok.');

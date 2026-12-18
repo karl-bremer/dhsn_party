@@ -111,6 +111,32 @@ CREATE TABLE IF NOT EXISTS suggestion_events (
   at            INTEGER NOT NULL
 );
 
+-- Community-Pakete (Uploads). Der allgemeine Pool wird über Git verwaltet und steht hier nicht.
+CREATE TABLE IF NOT EXISTS packs (
+  id          TEXT PRIMARY KEY,        -- "<besitzer>/<pack>"
+  owner       TEXT NOT NULL,
+  pool        TEXT NOT NULL DEFAULT 'custom',
+  local_id    TEXT NOT NULL,           -- ID wie in der Datei
+  title       TEXT NOT NULL,
+  file        TEXT NOT NULL,           -- relativ zu CONTENT_DIR
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL,
+  deleted_at  INTEGER
+);
+CREATE INDEX IF NOT EXISTS packs_owner ON packs(owner);
+
+-- Jede Fassung eines Community-Pakets (Upload, Ersetzen, Vorschlag übernommen, Löschen)
+CREATE TABLE IF NOT EXISTS pack_versions (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  pack_id  TEXT NOT NULL,
+  action   TEXT NOT NULL,              -- upload | replace | suggestion | delete
+  source   TEXT NOT NULL,              -- vollständiger YAML-Text
+  by       TEXT NOT NULL,
+  at       INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pack_versions_pack ON pack_versions(pack_id);
+CREATE INDEX IF NOT EXISTS pack_versions_by ON pack_versions(by, at);
+
 CREATE TABLE IF NOT EXISTS admin_log (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   admin   TEXT NOT NULL,
@@ -136,6 +162,16 @@ export function openMemoryDb(): Db {
 }
 
 export const now = () => Date.now();
+
+/** Führt asynchrone Aufgaben strikt nacheinander aus (alle Schreibzugriffe auf Content-Dateien). */
+export class Serial {
+  private tail: Promise<unknown> = Promise.resolve();
+  run<T>(fn: () => Promise<T> | T): Promise<T> {
+    const r = this.tail.then(fn);
+    this.tail = r.catch(() => {});
+    return r;
+  }
+}
 
 /** Führt fn in einer Transaktion aus. */
 export function tx<T>(db: Db, fn: () => T): T {

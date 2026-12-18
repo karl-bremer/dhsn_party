@@ -11,8 +11,14 @@ export interface GameSettings {
   explosionsPerQuestion: number;
   /** Anzeigedauer der Auflösung. */
   revealMs: number;
-  /** Ausgewählte Themenpakete. Leer = alle. */
+  /**
+   * Auswahl: ganze Themen (Schlüssel wie "semester-3/erp", inkl. Unterthemen und später hinzugekommener Pakete)
+   * und einzelne Pakete. Beides leer = alle Pakete des allgemeinen Pools.
+   */
+  topics: string[];
   packs: string[];
+  /** Community-Pakete anzeigen und bei gewählten Themen einschließen. */
+  includeCommunity: boolean;
   types: QuestionType[];
 }
 
@@ -23,7 +29,9 @@ export const DEFAULT_SETTINGS: GameSettings = {
   startHearts: 3,
   explosionsPerQuestion: 1,
   revealMs: 8_000,
+  topics: [],
   packs: [],
+  includeCommunity: false,
   types: [...QUESTION_TYPES],
 };
 
@@ -37,8 +45,8 @@ const LIMITS = {
 } as const;
 
 /** Übernimmt gültige Werte aus einer Eingabe und begrenzt sie auf sinnvolle Bereiche. */
-export function sanitizeSettings(input: unknown, base: GameSettings, knownPacks: Set<string>): GameSettings {
-  const out: GameSettings = { ...base, packs: [...base.packs], types: [...base.types] };
+export function sanitizeSettings(input: unknown, base: GameSettings, knownPacks: Set<string>, knownTopics: Set<string> = new Set()): GameSettings {
+  const out: GameSettings = { ...base, topics: [...base.topics], packs: [...base.packs], types: [...base.types] };
   if (!input || typeof input !== 'object') return out;
   const i = input as Record<string, unknown>;
   for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
@@ -49,7 +57,9 @@ export function sanitizeSettings(input: unknown, base: GameSettings, knownPacks:
     }
   }
   if (out.fuseMaxMs < out.fuseMinMs) out.fuseMaxMs = out.fuseMinMs;
-  if (Array.isArray(i.packs)) out.packs = i.packs.filter((p): p is string => typeof p === 'string' && knownPacks.has(p));
+  if (Array.isArray(i.packs)) out.packs = [...new Set(i.packs.filter((p): p is string => typeof p === 'string' && knownPacks.has(p)))].slice(0, 500);
+  if (Array.isArray(i.topics)) out.topics = [...new Set(i.topics.filter((t): t is string => typeof t === 'string' && knownTopics.has(t)))].slice(0, 200);
+  if (typeof i.includeCommunity === 'boolean') out.includeCommunity = i.includeCommunity;
   if (Array.isArray(i.types)) {
     const t = i.types.filter((x): x is QuestionType => QUESTION_TYPES.includes(x as QuestionType));
     if (t.length) out.types = t;

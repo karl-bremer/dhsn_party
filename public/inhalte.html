@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lern-Party · Meine Inhalte</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar" id="topbar"><a class="brand" href="/">Lern-Party</a></header>
+  <main>
+    <div id="denied" class="card narrow hidden"><p data-html="c_loginFirst"></p></div>
+    <div id="panel" class="hidden">
+      <div class="card">
+        <h1 data-t="c_title"></h1>
+        <p class="muted" data-t="c_intro"></p>
+        <h2 data-t="c_howTitle"></h2>
+        <ol class="steps">
+          <li><strong data-t="c_step1"></strong><br><span class="muted" data-t="c_step1Hint"></span>
+            <div class="prompt-fields">
+              <label><span data-t="c_fieldTitle"></span>
+                <input id="p-title" type="text" maxlength="80" autocomplete="off">
+              </label>
+              <label><span data-t="c_fieldId"></span>
+                <input id="p-id" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                <small id="p-id-hint" class="muted" data-t="c_fieldIdHint"></small>
+              </label>
+              <label><span data-t="c_fieldTopic"></span>
+                <input id="p-topic" type="text" maxlength="160" autocomplete="off" list="topic-list">
+                <small class="muted" data-t="c_fieldTopicHint"></small>
+              </label>
+            </div>
+            <div class="row">
+              <button id="copy-prompt" type="button" class="primary" data-t="c_copyPrompt" disabled></button>
+              <button id="show-prompt" type="button" class="link" data-t="c_showPrompt" disabled></button>
+            </div>
+            <textarea id="prompt-text" class="prompt-text hidden" readonly rows="12"></textarea>
+          </li>
+          <li><strong data-t="c_step2"></strong><br><span class="muted" data-t="c_step2Hint"></span></li>
+          <li><strong data-t="c_step3"></strong><br><span class="muted" data-t="c_step3Hint"></span></li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2 data-t="c_uploadTitle"></h2>
+        <div id="dropzone" class="dropzone">
+          <span data-t="c_drop"></span>
+          <button id="choose" type="button" class="primary" data-t="c_choose"></button>
+          <input id="file" type="file" accept=".yaml,.yml,application/yaml,text/yaml" class="hidden">
+        </div>
+        <label class="upload-topic"><span data-t="c_uploadTopic"></span>
+          <input id="u-topic" type="text" maxlength="160" autocomplete="off" list="topic-list">
+          <small class="muted" data-t="c_uploadTopicHint"></small>
+        </label>
+        <div id="upload-result" class="upload-result"></div>
+      </div>
+
+      <div class="card">
+        <h2 data-t="c_mineTitle"></h2>
+        <div id="mine"></div>
+      </div>
+
+      <div class="card">
+        <h2><span data-t="c_suggestionsTitle"></span> <span id="sugg-count"></span></h2>
+        <p class="muted" data-t="c_suggestionsIntro"></p>
+        <div class="tabs" id="tabs"></div>
+        <div id="list"></div>
+      </div>
+    </div>
+  </main>
+  <datalist id="topic-list"></datalist>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/inhalte.js"></script>
+</body>
+</html>

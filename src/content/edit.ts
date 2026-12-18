@@ -1,12 +1,11 @@
-import { execFile } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
-import { promisify } from 'node:util';
 import { isMap, isScalar, isSeq, parseDocument, type Document, type Scalar, type YAMLMap, type YAMLSeq } from 'yaml';
 import { parsePackSource, type Issue } from './loader.ts';
 import type { MatchOptions } from './match.ts';
 import { slugify } from './normalize.ts';
 
+/** questionId ist die ID wie in der Datei (Question.localId, ohne Besitzer-Präfix). */
 export type ContentChange =
   | { kind: 'alias'; questionId: string; answerId: string; alias: string }
   | { kind: 'new_answer'; questionId: string; label: string; optional: boolean; difficulty: number };
@@ -43,6 +42,31 @@ function flowScalar(v: unknown): string {
 function renderFlowAnswer(obj: Record<string, unknown>): string {
   const parts = Object.entries(obj).map(([k, v]) => (Array.isArray(v) ? `${k}: [${v.map(flowScalar).join(', ')}]` : `${k}: ${flowScalar(v)}`));
   return `{ ${parts.join(', ')} }`;
+}
+
+/**
+ * Setzt das Thema eines Pakets im YAML-Text (Zeile "topic: [A, B]" direkt nach "title").
+ * Nur diese Zeile ändert sich, der Rest der Datei bleibt unverändert.
+ */
+export function setTopicInSource(source: string, topic: string[]): { source: string } | { error: string } {
+  const doc = parseDocument(source);
+  if (doc.errors.length) return { error: 'Datei enthält YAML-Fehler.' };
+  const line = `topic: [${topic.map(flowScalar).join(', ')}]`;
+  const contents = doc.contents;
+  const pair = isMap(contents) ? contents.items.find((it) => isScalar(it.key) && it.key.value === 'topic') : undefined;
+  const keyRange = (pair?.key as { range?: [number, number, number] } | undefined)?.range;
+  const valueRange = (pair?.value as { range?: [number, number, number] } | null | undefined)?.range;
+  if (keyRange) {
+    // Von "topic:" bis zum Ende des Werts ersetzen (auch mehrzeilige Listen), Kommentar dahinter bleibt.
+    let end = valueRange ? valueRange[1] : keyRange[1];
+    while (end > keyRange[0] && source[end - 1] === '\n') end--;
+    return { source: source.slice(0, keyRange[0]) + line + source.slice(end) };
+  }
+  const title = doc.get('title', true) as { range?: [number, number, number] } | undefined;
+  if (!title?.range) return { error: 'Die Datei hat kein "title".' };
+  const lineEnd = source.indexOf('\n', title.range[1] - 1);
+  if (lineEnd === -1) return { source: `${source}\n${line}\n` };
+  return { source: source.slice(0, lineEnd + 1) + line + '\n' + source.slice(lineEnd + 1) };
 }
 
 /**
@@ -101,9 +125,6 @@ export function applyChangeToSource(source: string, change: ContentChange): { so
 export interface ApplyOptions {
   contentDir: string;
   matchOpts: MatchOptions;
-  gitCommit: boolean;
-  commitMessage: string;
-  author: string;
 }
 
 /** Ändert die Paketdatei, prüft das Ergebnis und schreibt es nur, wenn es fehlerfrei ist. */
@@ -119,17 +140,5 @@ export async function applyChangeToFile(file: string, change: ContentChange, opt
   const tmp = join(dirname(file), `.${basename(file)}.tmp`);
   writeFileSync(tmp, res.source, 'utf8');
   renameSync(tmp, file);
-  if (opts.gitCommit) await gitCommit(opts.contentDir, file, opts.commitMessage, opts.author);
   return { ok: true };
-}
-
-const exec = promisify(execFile);
-
-async function gitCommit(repo: string, file: string, message: string, author: string): Promise<void> {
-  try {
-    await exec('git', ['-C', repo, 'add', '--', file]);
-    await exec('git', ['-C', repo, '-c', `user.name=${author}`, '-c', 'user.email=lern-party@localhost', 'commit', '-m', message, '--', file]);
-  } catch (err) {
-    console.error('Git-Commit der Inhaltsänderung fehlgeschlagen (Datei ist trotzdem gespeichert):', (err as Error).message);
-  }
 }

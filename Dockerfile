@@ -1,7 +1,7 @@
 FROM node:26-slim
 
-# git: für automatische Commits der Admin-Änderungen an den Inhalten (CONTENT_GIT_COMMIT=1)
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+# git + ssh: Admin-Änderungen am allgemeinen Pool committen und pushen (CONTENT_GIT_COMMIT/CONTENT_GIT_PUSH)
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client ca-certificates && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -11,6 +11,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
 COPY public ./public
+# KI-Prompt und Beispielpaket für die Seite "Meine Inhalte"
+COPY content/PROMPT.md content/beispiel/erp-beispiel.yaml ./templates/
 
 # content/ und data/ kommen als Volumes von außen (siehe docker-compose.yml)
 RUN mkdir -p /app/data /app/content && chown -R node:node /app

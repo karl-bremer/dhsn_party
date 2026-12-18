@@ -55,7 +55,14 @@ a { color: var(--primary); }
   display: flex; align-items: center; gap: var(--gap);
   padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { font-weight: 700; }
+.brand { font-weight: 700; color: var(--text); text-decoration: none; }
+.nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav a { padding: 4px 10px; border-radius: 6px; text-decoration: none; }
+.nav a.active { background: var(--bg); font-weight: 600; color: var(--text); }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .nav-me { display: none; }
+}
 .spacer { flex: 1; }
 
 .card {
@@ -76,7 +83,7 @@ label { display: block; margin-bottom: var(--gap); }
 label > span { display: block; font-weight: 600; margin-bottom: 4px; }
 label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 label.inline > span { display: inline; font-weight: normal; margin: 0; }
-input[type="text"], input[type="password"], input[type="number"], select {
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], textarea, select {
   font: inherit; width: 100%; padding: 10px 12px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--bg); color: var(--text);
 }
@@ -92,6 +99,11 @@ button.primary { background: var(--primary); color: var(--primary-text); border-
 button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 button.link { background: none; border: none; color: var(--primary); padding: 4px 8px; }
 button:disabled { opacity: 0.5; cursor: default; }
+a.button {
+  display: inline-block; font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); text-decoration: none; white-space: nowrap;
+}
+a.button:hover { filter: brightness(0.97); }
 
 #join-code { text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; }
 .code { font-family: ui-monospace, monospace; letter-spacing: 0.15em; background: var(--bg); padding: 2px 8px; border-radius: 6px; }
@@ -110,7 +122,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .sublabel { font-weight: 600; margin-bottom: 4px; }
 .checklist { margin-bottom: var(--gap); }
 .checklist label, label.check { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-weight: normal; }
-.checklist label.indent { padding-left: 22px; }
+.checklist label.indent { padding-left: 22px; align-items: flex-start; }
+.checklist label.indent input { margin-top: 3px; }
+.checklist .pack-label { flex: 1; }
 .checklist label > span, label.check > span { display: inline; font-weight: normal; margin: 0; }
 label.check { margin-bottom: 10px; flex-wrap: wrap; }
 .settings small { display: block; color: var(--muted); margin-top: 4px; font-size: 0.8rem; }
@@ -186,3 +200,61 @@ label.check { margin-bottom: 10px; flex-wrap: wrap; }
   .center-object { font-size: 2.2rem; }
   .question-card h1 { font-size: 1.15rem; }
 }
+
+/* ---------------------------------------------------------------- Vorschläge (Admin, Meine Inhalte) */
+.sugg { border-top: 1px solid var(--border); padding: 12px 0; }
+.sugg:first-child { border-top: none; }
+.sugg .raw { font-size: 1.15rem; font-weight: 700; }
+.sugg .q { margin: 4px 0; }
+.sugg .answers { font-size: 0.9rem; color: var(--muted); margin: 4px 0 8px; }
+.sugg .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sugg .actions select, .sugg .actions input[type=text] { width: auto; min-width: 180px; }
+.sugg .actions input[type=number] { width: 70px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs button.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.known { color: var(--ok); font-weight: 600; }
+
+/* ---------------------------------------------------------------- Meine Inhalte */
+.steps { margin: 0; padding-left: 1.4em; }
+.steps li { margin-bottom: 10px; }
+.steps .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.dropzone {
+  border: 2px dashed var(--border); border-radius: var(--radius); padding: 24px; text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone.over { border-color: var(--primary); background: var(--bg); }
+.issue-list { margin: 8px 0 0; padding-left: 1.2em; font-size: 0.9rem; }
+.issue-list li { margin: 3px 0; }
+.issue-list .line { font-family: ui-monospace, monospace; color: var(--muted); }
+.upload-result { margin-top: 12px; }
+.upload-result.ok { color: var(--ok); }
+.pack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding: 10px 0; }
+.pack-row:first-child { border-top: none; }
+.pack-row .info { flex: 1 1 220px; }
+.pack-row .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.pack-row small { display: block; }
+.badge { display: inline-block; background: var(--primary); color: var(--primary-text); border-radius: 999px; padding: 0 8px; font-size: 0.8rem; margin-left: 6px; }
+.dl { text-decoration: none; margin-left: 4px; }
+.prompt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 var(--gap); margin-top: 8px; }
+.prompt-fields label { margin-bottom: 8px; }
+.prompt-text { width: 100%; margin-top: 8px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.warning-text { color: var(--warn); }
+
+/* ---------------------------------------------------------------- Themenbaum (Lobby) */
+.tree-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 6px; }
+.tree-tools input[type=search] { flex: 1 1 220px; width: auto; }
+.tree-tools label.check { margin: 0; }
+#tree-box { margin: 6px 0 var(--gap); max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.tree, .tchildren { list-style: none; margin: 0; padding: 0; }
+.tchildren { padding-left: 22px; display: none; }
+.tnode.open > .tchildren, .tnode.search-open > .tchildren { display: block; }
+.filtered { display: none !important; }
+.trow { display: flex; align-items: flex-start; gap: 4px; padding: 2px 0; }
+.trow label { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: normal; flex: 1; }
+.trow label input { margin-top: 3px; }
+.tnode > .trow .tlabel { font-weight: 600; }
+.twisty { border: none; background: none; padding: 0 4px; width: 22px; color: var(--muted); line-height: 1.4; }
+.twisty-space { display: inline-block; width: 22px; flex: none; }
+.community { font-size: 0.8rem; color: var(--warn); }
+.upload-topic { margin-top: 12px; }
+.tleaf .tlabel { font-weight: normal; }
