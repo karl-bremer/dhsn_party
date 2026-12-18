@@ -1,4 +1,4 @@
-# Lern-Party: Anforderungen (v2)
+# Lern-Party: Anforderungen (v3)
 
 Ein Multiplayer-Lernspiel nach dem Vorbild von Potato Party (Minellion) und Puffer Party (Krillion).
 Die Spieler geben reihum Antworten zu einer Frage und reichen ein Objekt weiter, bevor es platzt.
@@ -7,6 +7,7 @@ Nutzer: eine Gruppe dualer Studenten, die sich kennen.
 
 Jede Anforderung ist markiert:
 - **[MVP]**: muss bis zur Prüfung laufen
+- **[Eigene Inhalte]**: nächste Ausbaustufe nach dem MVP, wird jetzt umgesetzt (siehe Abschnitt 7a und `PLAN.md`)
 - **[Später]**: nach der Prüfung. Die Architektur soll es nicht verbauen.
 
 ---
@@ -26,12 +27,19 @@ Jede Anforderung ist markiert:
 - Schlichtes, responsives Frontend
 - Deployment auf der VM (HTTPS)
 
+**[Eigene Inhalte]**
+- Jeder Nutzer kann auf der Website eigene Themenpakete (YAML) hochladen, ersetzen, herunterladen und löschen
+- Zwei Pools: **Allgemein** (kuratiert, von Admins gepflegt) und **Community** (Uploads der Nutzer)
+- Hochgeladene Pakete sind sofort für alle spielbar, ohne Freigabe und ohne Serverneustart
+- Allgemeiner Pool mit Historie im Git-Branch `content`, Admin-Änderungen werden automatisch committet und gepusht
+
 **[Später]**
 - Spielerprofil mit Schwachstellen, Stats-Report und Schwierigkeitsberechnung (aus dem Ereignisprotokoll, ohne Datenverlust)
 - XP-Leiste und Extra-Herzen
 - Übungsmodus aus der Schwachstellenliste
 - Öffentliche Raumliste, Quick Play, Chat
-- CSV-Import, Hot Reload
+- CSV-Import
+- Änderungsvorschläge für fremde Community-Pakete, Übernahme von Community-Paketen in den allgemeinen Pool
 - Themes, Sprachdatei, Sounds
 - Weitere Fragetypen
 
@@ -135,8 +143,9 @@ Jede Anforderung ist markiert:
 Neue Fragen hinzufügen darf **keinen Code anfassen**.
 
 ### Format [MVP]
-- Ein **Themenpaket pro YAML-Datei** im Ordner `content/`. Unterordner sind möglich, z. B. pro Semester.
-- Pakete werden beim **Serverstart** geladen. Ein laufendes Spiel behält den Fragenstand, den es beim Start hatte. [Später: Hot Reload]
+- Ein **Themenpaket pro YAML-Datei**. Unterordner sind möglich, z. B. pro Semester.
+- Ablage auf dem Server [Eigene Inhalte]: `content/general/` (allgemeiner Pool) und `content/custom/<benutzer>/` (Community-Pool). Details in Abschnitt 7a.
+- Pakete werden beim **Serverstart** geladen, außerdem nach jedem Upload, jeder Admin-Übernahme und nach "Inhalte aktualisieren" (Abschnitt 7a). Ein laufendes Spiel behält den Fragenstand, den es beim Start hatte.
 - **Validator** (`npm run validate`): meldet Schemafehler, doppelte IDs, leere Antwortlisten, doppelte Aliase innerhalb einer Frage, Aliase die nach Normalisierung gleich sind und `optional` bei `ordered`. Mit klaren Fehlermeldungen samt Datei und Zeile.
 - **Stabile IDs** für Fragen und Antworten, damit die Statistik nach Textänderungen erhalten bleibt. Fehlt eine Antwort-ID, wird sie aus dem Label abgeleitet.
 - Pflichtfelder: `id`, `type`, `prompt`, `answers[].label`.
@@ -197,11 +206,65 @@ questions:
 - Eine Übernahme schreibt **direkt in die YAML-Datei** des Pakets. Kommentare und Formatierung bleiben erhalten. Die Content-Dateien bleiben damit die einzige Quelle.
 - Danach lädt der Server die Inhalte neu. **Neue Spiele** nutzen den neuen Stand, laufende nicht.
 - Jede Entscheidung wird mit Admin-Name und Zeitpunkt protokolliert.
-- Hinweis: Liegen die Content-Dateien in Git, müssen die Änderungen vom Server regelmäßig committet werden (oder ihr pflegt Inhalte nur noch auf dem Server). Siehe Abschnitt 11a.
+- Bei Paketen des allgemeinen Pools wird jede Übernahme im Branch `content` committet und gepusht (Abschnitt 7a).
+- Vorschläge zu **Community-Paketen** entscheidet der **Besitzer** des Pakets, nicht die Admins [Eigene Inhalte]. Er sieht sie auf seiner Seite "Meine Inhalte" mit denselben drei Möglichkeiten.
 - Zusätzlich zu Host-Annahmen zeigt die Admin-Seite die **häufigsten falschen Eingaben** pro Frage als mögliche fehlende Aliase. [Später]
 
 ### [Später]
-- CSV-Import, Hot Reload ohne Admin-Aktion, Rückschreiben berechneter Schwierigkeitswerte
+- CSV-Import, Rückschreiben berechneter Schwierigkeitswerte
+
+## 7a. Eigene Inhalte hochladen [Eigene Inhalte]
+
+Ziel: Neuen Content zu erstellen soll **so einfach wie möglich** sein, ohne Git, SSH oder Admin.
+Ablauf für Nutzer: Prompt auf der Website kopieren, mit dem Skript in eine KI geben, YAML-Datei hochladen, fertig.
+
+### Pools
+- **Allgemein:** kuratierte Pakete, gepflegt von Admins. Quelle ist der Git-Branch `content`.
+- **Community:** Pakete, die Nutzer über die Website hochladen. Sie sind **sofort für alle spielbar**, eine Freigabe durch Admins gibt es nicht (alle Nutzer sind bekannt).
+- In der Lobby wählt der Host Pakete aus beiden Pools, getrennt angezeigt nach "Allgemein" und "Community" (mit Besitzer).
+- "Alle Pakete" in den Host-Einstellungen meint **alle Pakete des allgemeinen Pools**. Community-Pakete wählt der Host gezielt aus.
+
+### Seite "Meine Inhalte"
+- Erreichbar für jeden angemeldeten Nutzer.
+- **Hochladen** einer YAML-Datei (Dateiauswahl oder Drag & Drop).
+  - Der Server prüft die Datei mit dem bestehenden Validator. Fehler und Warnungen erscheinen **direkt auf der Seite mit Zeilennummer**. Dateien mit Fehlern werden nicht gespeichert.
+  - Lädt ein Nutzer ein Paket mit einer `pack`-ID hoch, die er schon besitzt, wird es **ersetzt** (nach Rückfrage). Die vorige Version wird aufbewahrt.
+- Liste der eigenen Pakete mit Titel, Anzahl Fragen, Datum, Aktionen **Herunterladen**, **Ersetzen** und **Löschen** (mit Rückfrage).
+- Offene **Vorschläge** ("Zählt doch") zu den eigenen Paketen, mit denselben Aktionen wie auf der Admin-Seite.
+- Der KI-Prompt (`content/PROMPT.md`) und das Beispielpaket sind auf der Seite **zum Kopieren bzw. Herunterladen** verlinkt.
+- Jedes spielbare Paket (beide Pools) kann von jedem heruntergeladen werden, z. B. als Vorlage.
+
+### Rechte
+- Nur der **Besitzer** kann sein Community-Paket ersetzen, löschen und dessen Vorschläge entscheiden. Admins haben auf Community-Pakete keine Sonderrechte.
+- Den allgemeinen Pool ändern nur Admins (Vorschläge übernehmen, "Inhalte aktualisieren") bzw. Entwickler per Git.
+- [Später] Andere Nutzer können zu fremden Community-Paketen **Änderungsvorschläge** machen (z. B. Alias, neue Antwort, Korrektur), die der Besitzer annimmt oder ablehnt.
+- [Später] Admins können ein Community-Paket in den allgemeinen Pool **übernehmen**. Offen: Zustimmung des Besitzers, Umgang mit den Frage-IDs (Statistik soll erhalten bleiben) und mit der Community-Kopie.
+
+### IDs und Statistik
+- Paket- und Frage-IDs im Community-Pool werden vom Server intern mit dem Besitzer vorangestellt: `<benutzer>/<id>`. So gibt es keine Kollisionen zwischen Nutzern oder mit dem allgemeinen Pool (dessen IDs enthalten nie `/`).
+- In der Datei selbst stehen die IDs **ohne** Präfix. Herunterladen, Bearbeiten und erneutes Hochladen funktioniert damit ohne Anpassung.
+- Ersetzen mit gleichen Frage-IDs erhält die Statistik. Der Inhalts-Hash zeigt Textänderungen an.
+- Löschen entfernt das Paket aus dem Spiel. Das Ereignisprotokoll bleibt vollständig erhalten.
+
+### Speicherung
+| Was | Wo |
+|---|---|
+| Fragen und Antworten | YAML-Dateien: `content/general/` bzw. `content/custom/<benutzer>/<pack-id>.yaml` (Dateiname vergibt der Server) |
+| Besitzer, Pool, Titel, Upload- und Änderungszeit | SQLite, Tabelle `packs` |
+| Vorige Versionen von Community-Paketen | SQLite, Tabelle `pack_versions` (Originaltext, Zeitpunkt, Benutzer) |
+| Historie des allgemeinen Pools | Git: Orphan-Branch `content` im App-Repository |
+
+### Allgemeiner Pool und Git
+- `content/general/` auf dem Server ist ein Clone **nur** des Branches `content`. Dieser Branch hat keine gemeinsame Historie mit `main` und enthält nur Pakete.
+- Admin-Übernahmen werden dort committet und **gepusht** (`CONTENT_GIT_COMMIT=1`, `CONTENT_GIT_PUSH=1`). Schlägt der Push fehl, bleibt die Änderung lokal gespeichert und committet, der Fehler wird auf der Admin-Seite angezeigt.
+- Admin-Seite: Knopf **"Inhalte aktualisieren"** holt den Branch (`git pull --ff-only`) und lädt die Inhalte neu, ohne Neustart.
+- Pushes auf `content` lösen **keinen** App-Deploy aus.
+- Lokal bearbeitet man den Pool über `git worktree add content/general content`.
+- `main` enthält nur `content/PROMPT.md` und das Beispielpaket als Vorlage.
+
+### Schutz
+- Maximale Dateigröße 200 KB, höchstens 30 Community-Pakete pro Nutzer, höchstens 20 Uploads pro Stunde und Nutzer.
+- Dateiname und Ablageort bestimmt der Server, nie der Client.
 
 ## 8. Tracking und Statistik
 
@@ -267,10 +330,11 @@ Betrieb:
 14. Host kann Eingaben mit **"Zählt doch"** annehmen. Sie werden als Vorschlag gespeichert, und **Admins** (Name mit Passwort) übernehmen sie über eine Admin-Seite in die YAML-Dateien.
 15. Ausgeschiedene und spät beigetretene Spieler **schauen nur zu**.
 16. **MVP zuerst**, Auswertung später aus dem Ereignisprotokoll.
+17. **Inhalte pflegen:** YAML-Dateien bleiben die Inhalte, Verwaltungsdaten liegen in SQLite. Nutzer laden Community-Pakete über die Website hoch (sofort spielbar, nur der Besitzer ändert sie). Der allgemeine Pool liegt im Git-Branch `content`, der Server committet und pusht Admin-Änderungen. Ein eigenes Content-Repository ist bei der Teamgröße nicht nötig. (Abschnitt 7a)
 
 ## 11a. Noch offen
 
-- **Wo werden Inhalte gepflegt?** Mit der Admin-Übernahme ändert der Server die YAML-Dateien. Werden die Dateien parallel lokal bearbeitet (z. B. neue KI-Pakete), entstehen Konflikte. Vorschlag: `content/` ist ein Git-Repository auf dem Server. Der Server committet jede Admin-Änderung. Neue Pakete kommen per `git push` bzw. `git pull` oder Upload dazu.
+- Keine.
 
 ## 12. Umsetzungsreihenfolge
 
@@ -281,4 +345,4 @@ Betrieb:
 4. Frontend: Login, Lobby, Spielansicht, Auflösung
 5. Admin-Seite: Vorschläge prüfen und übernehmen
 6. Deployment auf der VM
-7. Gemeinsamer Testlauf, dann Feinschliff
+7. Eigene Inhalte (Abschnitt 7a), Arbeitsschritte in `PLAN.md`
