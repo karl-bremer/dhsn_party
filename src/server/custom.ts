@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { setTopicInSource } from '../content/edit.ts';
 import { parsePackSource, type ContentStore, type Issue } from '../content/loader.ts';
+import { parseTopicInput, topicError } from '../content/topics.ts';
 import type { Pack } from '../content/types.ts';
 import type { Config } from './config.ts';
 import { now, tx, type Db, type Serial } from './db.ts';
@@ -80,6 +82,7 @@ export class CustomContent {
         id: r.id,
         localId: r.local_id,
         title: p?.title ?? r.title,
+        topic: p?.topic ?? [],
         questions: p?.questions.length ?? 0,
         set: p?.questions.filter((q) => q.type === 'set').length ?? 0,
         ordered: p?.questions.filter((q) => q.type === 'ordered').length ?? 0,
@@ -95,12 +98,22 @@ export class CustomContent {
    * Hochladen oder Ersetzen. Gibt bei vorhandenem Paket ohne replace=true den Status 409 mit exists=true zurück,
    * damit der Client nachfragen kann.
    */
-  upload(user: string, source: unknown, replace: boolean): Promise<Result> {
-    return this.d.serial.run(() => this.uploadNow(user, source, replace));
+  /** topic: optionale Eingabe wie "Semester 3 / ERP". Ist sie gesetzt, wird sie als "topic" in die Datei geschrieben. */
+  upload(user: string, source: unknown, replace: boolean, topic?: unknown): Promise<Result> {
+    return this.d.serial.run(() => this.uploadNow(user, source, replace, topic));
   }
 
-  private uploadNow(user: string, source: unknown, replace: boolean): Result {
-    if (typeof source !== 'string' || !source.trim()) return { status: 400, body: { error: 'Die Datei ist leer.' } };
+  private uploadNow(user: string, input: unknown, replace: boolean, topicInput?: unknown): Result {
+    if (typeof input !== 'string' || !input.trim()) return { status: 400, body: { error: 'Die Datei ist leer.' } };
+    let source: string = input;
+    if (typeof topicInput === 'string' && topicInput.trim()) {
+      const path = parseTopicInput(topicInput);
+      const e = topicError(path);
+      if (e) return { status: 422, body: { error: `Thema: ${e}`, issues: [{ level: 'error', file: 'Thema', message: e }] } };
+      const r = setTopicInSource(source, path);
+      if ('error' in r) return { status: 422, body: { error: 'Die Datei enthält Fehler.', issues: [{ level: 'error', file: 'Datei', line: 1, message: r.error }] } };
+      source = r.source;
+    }
     if (Buffer.byteLength(source, 'utf8') > this.limits.maxBytes) {
       return { status: 413, body: { error: `Die Datei ist zu groß (höchstens ${Math.round(this.limits.maxBytes / 1024)} KB).` } };
     }

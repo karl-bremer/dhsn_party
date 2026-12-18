@@ -45,6 +45,31 @@ function renderFlowAnswer(obj: Record<string, unknown>): string {
 }
 
 /**
+ * Setzt das Thema eines Pakets im YAML-Text (Zeile "topic: [A, B]" direkt nach "title").
+ * Nur diese Zeile ändert sich, der Rest der Datei bleibt unverändert.
+ */
+export function setTopicInSource(source: string, topic: string[]): { source: string } | { error: string } {
+  const doc = parseDocument(source);
+  if (doc.errors.length) return { error: 'Datei enthält YAML-Fehler.' };
+  const line = `topic: [${topic.map(flowScalar).join(', ')}]`;
+  const contents = doc.contents;
+  const pair = isMap(contents) ? contents.items.find((it) => isScalar(it.key) && it.key.value === 'topic') : undefined;
+  const keyRange = (pair?.key as { range?: [number, number, number] } | undefined)?.range;
+  const valueRange = (pair?.value as { range?: [number, number, number] } | null | undefined)?.range;
+  if (keyRange) {
+    // Von "topic:" bis zum Ende des Werts ersetzen (auch mehrzeilige Listen), Kommentar dahinter bleibt.
+    let end = valueRange ? valueRange[1] : keyRange[1];
+    while (end > keyRange[0] && source[end - 1] === '\n') end--;
+    return { source: source.slice(0, keyRange[0]) + line + source.slice(end) };
+  }
+  const title = doc.get('title', true) as { range?: [number, number, number] } | undefined;
+  if (!title?.range) return { error: 'Die Datei hat kein "title".' };
+  const lineEnd = source.indexOf('\n', title.range[1] - 1);
+  if (lineEnd === -1) return { source: `${source}\n${line}\n` };
+  return { source: source.slice(0, lineEnd + 1) + line + '\n' + source.slice(lineEnd + 1) };
+}
+
+/**
  * Wendet eine Änderung auf den YAML-Text an.
  * Ändert nur den Textbereich der betroffenen Antwort, der Rest der Datei (Kommentare, Formatierung) bleibt unverändert.
  */

@@ -114,14 +114,14 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 - Einstellungen: `topics: string[]` (Pfad-Schlüssel) zusätzlich zu `packs`, `includeCommunity: boolean`. `questionsFor` vereinigt beides. Keine Auswahl = allgemeiner Pool. Tests.
 - `/api/packs` liefert den Baum.
 
-☐ **7.3 Lobby: Themenbaum**
+☑ **7.3 Lobby: Themenbaum**
 - Aufklappbar, Häkchen mit Teilauswahl-Strich, Fragenzahl pro Knoten, Suchfeld, Schalter "Community-Pakete einbeziehen".
 
-☐ **7.4 Thema beim Upload und im Prompt**
+☑ **7.4 Thema beim Upload und im Prompt**
 - Upload mit optionalem Thema (Vorschläge aus dem Baum): Server schreibt `topic` in die Datei. Prompt-Feld "Thema" setzt `topic` im Prompt.
-- Bestehende ERP-Pakete im Branch `content` bekommen ein Thema.
+- Bestehende ERP-Pakete im Branch `content` bekommen ein Thema (`[Semester 3, ERP]`, Commit im Branch `content`).
 
-☐ **7.5** Smoke-Test, Browser-Test, Doku.
+☑ **7.5** Smoke-Test, Browser-Test, Doku.
 
 ## Einmalige Einrichtung auf der VM (machst du, ich liefere die Befehle)
 

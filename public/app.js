@@ -1,5 +1,6 @@
 import { ICONS, T } from './texts.js';
 import { onLogout, setNav } from './nav.js';
+import { allPacks, applyFilter, applyIndeterminate, buildTree, compress, renderTree, selectedSet } from './topictree.js';
 
 // ------------------------------------------------------------------ Hilfen
 const $ = (id) => document.getElementById(id);
@@ -212,7 +213,8 @@ function onMessage(m) {
       } else pendingJoin = null;
       if (state?.code !== m.code) {
         customFuse = null;
-        pickGeneral = false;
+        treeExpanded = null;
+        treeSearch = '';
       }
       state = m;
       if (location.pathname !== `/r/${m.code}`) history.replaceState(null, '', `/r/${m.code}`);
@@ -320,8 +322,13 @@ const ALL_NUMBER_FIELDS = [...RULE_FIELDS, ...FUSE_FIELDS, ...OTHER_TIME_FIELDS]
 
 /** true, solange der Host die Zündzeiten bewusst selbst einstellt (Checkbox aus). */
 let customFuse = null;
-/** Host hat "Alle allgemeinen Pakete" abgewählt und wählt einzeln (auch wenn gerade alle angehakt sind). */
-let pickGeneral = false;
+/** Aufgeklappte Themen (null = Standard: oberste Ebene offen) und Suchtext im Themenbaum. */
+let treeExpanded = null;
+let treeSearch = '';
+
+function currentTree(s) {
+  return buildTree(packs, { includeCommunity: s.includeCommunity, noTopicLabel: T.s_noTopic });
+}
 const fuseIsDefault = (s, d) => FUSE_FIELDS.every(([f]) => s[f] === d[f]);
 const sec = (ms) => Math.round(ms / 1000);
 
@@ -335,30 +342,27 @@ function renderSettings() {
   const d = state.defaults;
   const host = isHost();
   const custom = customFuse ?? !fuseIsDefault(s, d);
-  const key = JSON.stringify({ s, host, custom, pickGeneral, packs: packs.map((p) => p.id) });
+  const key = JSON.stringify({ s, host, custom, packs });
   show('settings-warning', false);
   if (key === settingsKey) return;
   settingsKey = key;
   const dis = !host;
   const attr = (on) => (on ? 'disabled' : '');
-  const general = packs.filter((p) => p.pool === 'general');
-  const community = packs.filter((p) => p.pool === 'custom');
-  const allGeneral = s.packs.length === 0 || (!pickGeneral && general.every((p) => s.packs.includes(p.id)));
-  const dl = (p) => `<a class="dl" href="/api/content/packs/${encodeURIComponent(p.id)}/download" title="${esc(T.s_download)}" aria-label="${esc(T.s_download)}">⬇︎</a>`;
-  const packBox = (p, checked, disabled, extra = '') =>
-    `<label class="indent"><input type="checkbox" name="pack" value="${esc(p.id)}" ${checked ? 'checked' : ''} ${attr(disabled)}> <span class="pack-label">${esc(p.title)} ${extra}<span class="muted">(${p.questions})</span> ${dl(p)}</span></label>`;
+  const tree = currentTree(s);
+  if (!treeExpanded) treeExpanded = new Set(tree.children.map((n) => n.key));
+  const hasCommunity = packs.some((p) => p.pool === 'custom');
 
   // 1. Inhalte
-  let html = `<div class="sgroup"><h3>${T.g_content}</h3><div class="sgrid">
-    <div class="checklist"><div class="sublabel">${T.s_poolGeneral}</div>
-      <label><input type="checkbox" name="allPacks" ${allGeneral ? 'checked' : ''} ${attr(dis)}> ${T.s_packsAll}</label>
-      ${general.map((p) => packBox(p, allGeneral || s.packs.includes(p.id), dis || allGeneral)).join('')}
+  let html = `<div class="sgroup"><h3>${T.g_content}</h3>
+    <div class="tree-tools">
+      <input type="search" id="tree-search" placeholder="${esc(T.s_search)}" value="${esc(treeSearch)}" autocomplete="off">
+      <label class="check"><input type="checkbox" name="includeCommunity" ${s.includeCommunity ? 'checked' : ''} ${attr(dis)}> ${T.s_includeCommunity}</label>
     </div>
-    <div class="checklist"><div class="sublabel">${T.s_poolCustom}</div>
-      ${community.length
-        ? community.map((p) => packBox(p, s.packs.includes(p.id), dis, `<span class="muted">${esc(T.s_by(p.ownerName ?? p.owner))}</span> `)).join('')
-        : `<small class="muted">${T.s_noCustom}</small>`}
-    </div>
+    ${s.includeCommunity && !hasCommunity ? `<small class="muted">${T.s_noCustom}</small>` : ''}
+    <small class="muted">${!s.topics.length && !s.packs.length ? T.s_allGeneralHint : ''}</small>
+    <div id="tree-box">${renderTree(tree, { sel: selectedSet(s, tree), expanded: treeExpanded, disabled: dis, types: s.types, esc, T })}</div>
+    <p id="tree-empty" class="muted hidden">${T.s_noMatch}</p>
+    <div class="sgrid">
     <div class="checklist"><div class="sublabel">${T.s_types}</div>
       <label><input type="checkbox" name="type" value="set" ${s.types.includes('set') ? 'checked' : ''} ${attr(dis)}> ${T.s_type_set}</label>
       <label><input type="checkbox" name="type" value="ordered" ${s.types.includes('ordered') ? 'checked' : ''} ${attr(dis)}> ${T.s_type_ordered}</label>
@@ -381,12 +385,34 @@ function renderSettings() {
   </div>`;
 
   $('settings-form').innerHTML = html;
+  applyIndeterminate($('tree-box'));
+  if (treeSearch) $('tree-empty').classList.toggle('hidden', applyFilter($('tree-box'), treeSearch));
 }
+
+// Themenbaum: Auf- und Zuklappen und Suche ändern nur die Anzeige, nicht die Einstellungen.
+$('settings-form').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-toggle]');
+  if (!btn) return;
+  const li = btn.closest('.tnode');
+  const open = !li.classList.contains('open');
+  li.classList.toggle('open', open);
+  btn.textContent = open ? '▾' : '▸';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? T.s_collapse : T.s_expand);
+  if (open) treeExpanded.add(btn.dataset.toggle);
+  else treeExpanded.delete(btn.dataset.toggle);
+});
+$('settings-form').addEventListener('input', (e) => {
+  if (e.target.id !== 'tree-search') return;
+  treeSearch = e.target.value;
+  $('tree-empty').classList.toggle('hidden', applyFilter($('tree-box'), treeSearch));
+});
 
 $('settings-form').addEventListener('change', (e) => {
   if (!isHost()) return;
   const f = $('settings-form');
   const target = e.target;
+  if (target.id === 'tree-search') return;
   const s = { ...state.settings };
 
   if (target.name === 'defaultFuse') {
@@ -411,23 +437,34 @@ $('settings-form').addEventListener('change', (e) => {
     const v = Number(el.value);
     if (Number.isFinite(v)) s[field] = v * factor;
   }
-  // Leere Liste = alle allgemeinen Pakete. Mit Community-Auswahl werden die allgemeinen explizit aufgezählt.
-  const generalIds = packs.filter((p) => p.pool === 'general').map((p) => p.id);
-  const checked = [...f.querySelectorAll('input[name=pack]:checked')].map((x) => x.value);
-  const chosenCustom = checked.filter((id) => !generalIds.includes(id));
-  const allGeneral = f.elements.allPacks.checked;
-  if (target.name === 'allPacks') pickGeneral = !allGeneral;
-  // Häkchen bei "Alle" entfernt: alle allgemeinen bleiben gewählt, sind aber einzeln abwählbar.
-  const chosenGeneral = allGeneral || target.name === 'allPacks' ? generalIds : checked.filter((id) => generalIds.includes(id));
-  s.packs = allGeneral && !chosenCustom.length ? [] : [...chosenGeneral, ...chosenCustom];
+  // Themenbaum: gewählte Pakete ändern, dann wieder zu ganzen Themen verdichten.
+  if (target.dataset.topic !== undefined || target.dataset.pack !== undefined) {
+    const tree = currentTree(s);
+    const sel = selectedSet(s, tree);
+    const node = target.dataset.topic !== undefined ? findNode(tree, target.dataset.topic) : null;
+    const ids = node ? allPacks(node).map((p) => p.id) : [target.dataset.pack];
+    for (const id of ids) target.checked ? sel.add(id) : sel.delete(id);
+    if (!sel.size) {
+      toast(T.s_needOne);
+      settingsKey = '';
+      return renderSettings();
+    }
+    Object.assign(s, compress(tree, sel));
+  }
+  if (target.name === 'includeCommunity') s.includeCommunity = target.checked;
   s.types = [...f.querySelectorAll('input[name=type]:checked')].map((x) => x.value);
   if (!s.types.length) s.types = state.settings.types;
   send({ t: 'settings', settings: s });
-  if (target.name === 'allPacks') {
-    settingsKey = '';
-    renderSettings(); // sofort umschalten, auch wenn sich die Paketliste dadurch nicht ändert
-  }
 });
+
+function findNode(node, key) {
+  if (node.key === key) return node;
+  for (const c of node.children) {
+    const hit = findNode(c, key);
+    if (hit) return hit;
+  }
+  return null;
+}
 
 $('start-game').addEventListener('click', () => {
   $('lobby-error').textContent = '';

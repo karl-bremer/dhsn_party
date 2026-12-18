@@ -83,7 +83,7 @@ label { display: block; margin-bottom: var(--gap); }
 label > span { display: block; font-weight: 600; margin-bottom: 4px; }
 label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 label.inline > span { display: inline; font-weight: normal; margin: 0; }
-input[type="text"], input[type="password"], input[type="number"], select {
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], textarea, select {
   font: inherit; width: 100%; padding: 10px 12px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--bg); color: var(--text);
 }
@@ -239,3 +239,22 @@ label.check { margin-bottom: 10px; flex-wrap: wrap; }
 .prompt-fields label { margin-bottom: 8px; }
 .prompt-text { width: 100%; margin-top: 8px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
 .warning-text { color: var(--warn); }
+
+/* ---------------------------------------------------------------- Themenbaum (Lobby) */
+.tree-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 6px; }
+.tree-tools input[type=search] { flex: 1 1 220px; width: auto; }
+.tree-tools label.check { margin: 0; }
+#tree-box { margin: 6px 0 var(--gap); max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.tree, .tchildren { list-style: none; margin: 0; padding: 0; }
+.tchildren { padding-left: 22px; display: none; }
+.tnode.open > .tchildren, .tnode.search-open > .tchildren { display: block; }
+.filtered { display: none !important; }
+.trow { display: flex; align-items: flex-start; gap: 4px; padding: 2px 0; }
+.trow label { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: normal; flex: 1; }
+.trow label input { margin-top: 3px; }
+.tnode > .trow .tlabel { font-weight: 600; }
+.twisty { border: none; background: none; padding: 0 4px; width: 22px; color: var(--muted); line-height: 1.4; }
+.twisty-space { display: inline-block; width: 22px; flex: none; }
+.community { font-size: 0.8rem; color: var(--warn); }
+.upload-topic { margin-top: 12px; }
+.tleaf .tlabel { font-weight: normal; }

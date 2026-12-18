@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyChangeToSource } from '../src/content/edit.ts';
+import { applyChangeToSource, setTopicInSource } from '../src/content/edit.ts';
 import { parsePackSource } from '../src/content/loader.ts';
 
 const src = `# Kommentar oben
@@ -65,4 +65,13 @@ test('Nur die geänderte Zeile ändert sich', () => {
 test('Unbekannte Frage oder Antwort gibt Fehler', () => {
   assert.ok('error' in applyChangeToSource(src, { kind: 'alias', questionId: 'nope', answerId: 'kunde', alias: 'x' }));
   assert.ok('error' in applyChangeToSource(src, { kind: 'alias', questionId: 'q1', answerId: 'nope', alias: 'x' }));
+});
+
+test('Thema setzen: neue Zeile nach title, bestehendes Thema (auch mehrzeilig) wird ersetzt', () => {
+  const a = setTopicInSource("# K\npack: x\ntitle: 'A: B'  # t\nquestions: []\n", ['Semester 3', 'ERP: Teil']);
+  assert.deepEqual(a, { source: "# K\npack: x\ntitle: 'A: B'  # t\ntopic: [Semester 3, \"ERP: Teil\"]\nquestions: []\n" });
+  const b = setTopicInSource('pack: x\ntitle: T\ntopic:\n  - Alt\n  - Zwei\nquestions: []\n', ['Neu']);
+  assert.deepEqual(b, { source: 'pack: x\ntitle: T\ntopic: [Neu]\nquestions: []\n' });
+  const c = setTopicInSource('pack: x\ntitle: T\ntopic: [Alt] # k\nquestions: []\n', ['Neu']);
+  assert.deepEqual(c, { source: 'pack: x\ntitle: T\ntopic: [Neu] # k\nquestions: []\n' });
 });

@@ -55,10 +55,15 @@ async function template() {
   return promptTemplate;
 }
 
+/** "Semester 3 / ERP" oder "Semester 3 › ERP" -> ["Semester 3", "ERP"] (wie parseTopicInput auf dem Server). */
+const parseTopic = (s) => s.split(/\s*[/›>]\s*/).map((x) => x.trim()).filter(Boolean);
+const yamlScalar = (v) => (/^[\p{L}\p{N}][\p{L}\p{N} ._()&+-]*$/u.test(v) ? v : JSON.stringify(v));
+
 function promptValues() {
   const title = $('p-title').value.trim();
   const id = $('p-id').value.trim();
-  return { title, id, ok: !!title && ID_RE.test(id) };
+  const topic = parseTopic($('p-topic').value);
+  return { title, id, topic, ok: !!title && ID_RE.test(id) && topic.length <= 4 };
 }
 
 function updatePromptFields() {
@@ -73,10 +78,12 @@ function updatePromptFields() {
 }
 
 async function filledPrompt() {
-  const { title, id } = promptValues();
-  // YAML-sicher: Titel in Anführungszeichen, falls nötig
-  const yamlTitle = /^[\p{L}\p{N}][\p{L}\p{N} ._()&+-]*$/u.test(title) ? title : JSON.stringify(title);
-  return (await template()).replaceAll('title: <TITEL>', `title: ${yamlTitle}`).replaceAll('<PAKET-ID>', id).replaceAll('<TITEL>', title);
+  const { title, id, topic } = promptValues();
+  let text = (await template()).replaceAll('title: <TITEL>', `title: ${yamlScalar(title)}`).replaceAll('<PAKET-ID>', id).replaceAll('<TITEL>', title);
+  // Ohne Thema: beide Zeilen mit <THEMA> entfernen
+  if (topic.length) text = text.replaceAll('topic: <THEMA>', `topic: [${topic.map(yamlScalar).join(', ')}]`).replaceAll('<THEMA>', topic.join(' › '));
+  else text = text.replace(/^.*<THEMA>.*\n/gm, '');
+  return text;
 }
 
 async function fillPrompt() {
@@ -87,6 +94,7 @@ $('p-title').addEventListener('input', () => {
   if (!idTouched) $('p-id').value = slug($('p-title').value);
   updatePromptFields();
 });
+$('p-topic').addEventListener('input', updatePromptFields);
 $('p-id').addEventListener('input', () => {
   idTouched = $('p-id').value !== '';
   updatePromptFields();
@@ -156,14 +164,15 @@ async function uploadFile(file, replaceTarget = null) {
   }
   const source = await file.text();
   out.textContent = T.c_uploading;
-  let r = await api('/api/content/upload', { source, replace: false });
+  const topic = $('u-topic').value.trim();
+  let r = await api('/api/content/upload', { source, replace: false, topic });
   if (r.status === 409 && r.data.exists) {
     // Gezieltes "Ersetzen" beim gleichen Paket braucht keine zweite Rückfrage.
     if (replaceTarget !== r.data.id && !confirm(T.c_confirmReplace(r.data.error))) {
       out.textContent = '';
       return;
     }
-    r = await api('/api/content/upload', { source, replace: true });
+    r = await api('/api/content/upload', { source, replace: true, topic });
   }
   if (!r.ok) {
     out.innerHTML = `<strong>${esc(r.data.error || T.sg_error)}</strong>${issueList(r.data.issues)}`;
@@ -196,6 +205,7 @@ let mine = [];
 async function loadMine() {
   const r = await api('/api/content/mine');
   mine = r.data.packs ?? [];
+  $('topic-list').innerHTML = (r.data.topics ?? []).map((t) => `<option value="${esc(t.replaceAll(' › ', ' / '))}"></option>`).join('');
   updatePromptFields();
   const n = r.data.openSuggestions ?? 0;
   $('sugg-count').innerHTML = n ? `<span class="badge">${n}</span>` : '';
@@ -204,7 +214,7 @@ async function loadMine() {
         .map(
           (p) => `<div class="pack-row" data-id="${esc(p.id)}">
         <div class="info"><strong>${esc(p.title)}</strong> <span class="muted">· ${esc(p.localId)}</span>
-          <small class="muted">${T.c_questions(p.questions, p.set, p.ordered)} · ${T.c_updated(fmt(p.updatedAt))}</small>
+          <small class="muted">${p.topic.length ? esc(p.topic.join(' › ')) : T.c_topicNone} · ${T.c_questions(p.questions, p.set, p.ordered)} · ${T.c_updated(fmt(p.updatedAt))}</small>
           ${p.loaded ? '' : `<small class="error">${T.c_notLoaded}</small>${issueList(p.issues)}`}
         </div>
         <div class="actions">

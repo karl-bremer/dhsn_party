@@ -219,11 +219,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     // ---------------------------------------------------------------- Eigene Inhalte
     if (path.startsWith('/api/content/')) {
       if (path === '/api/content/mine' && method === 'GET') {
-        return json(res, 200, { packs: custom.mine(session.name), openSuggestions: suggestions.openCount(ownerScope(session.name)) });
+        // Vorhandene Themen als Vorschläge für Prompt und Upload, z. B. "Semester 3 › ERP"
+        const labels = topicLabels(store.packs.values());
+        const topics = [...new Set([...store.packs.values()].flatMap((p) => topicPath(p, labels).map((_, i, a) => a.slice(0, i + 1).map((t) => t.label).join(' › '))))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+        return json(res, 200, { packs: custom.mine(session.name), openSuggestions: suggestions.openCount(ownerScope(session.name)), topics });
       }
       if (path === '/api/content/upload' && method === 'POST') {
         const body = await readBody(req, 1024 * 1024);
-        const r = await custom.upload(session.name, body.source, body.replace === true);
+        const r = await custom.upload(session.name, body.source, body.replace === true, body.topic);
         return json(res, r.status, r.body);
       }
       const pm = path.match(/^\/api\/content\/packs\/([^/]+)(\/download)?$/);

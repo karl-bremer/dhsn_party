@@ -174,3 +174,23 @@ test('Vorschläge: Admins sehen den allgemeinen Pool, Besitzer nur ihre eigenen 
     t.cleanup();
   }
 });
+
+test('Upload mit Thema: wird in die Datei geschrieben, ungültiges Thema wird abgelehnt', async () => {
+  const t = setup();
+  try {
+    const src = '# Mein Paket\n' + packYaml('p', ['q1'], 'Mein Paket');
+    const r = await t.custom.upload('anna', src, false, 'Semester 3 / ERP');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(t.store().packs.get('anna/p')!.topic, ['Semester 3', 'ERP']);
+    const file = readFileSync(join(t.dir, 'custom', 'anna', 'p.yaml'), 'utf8');
+    assert.match(file, /^# Mein Paket\npack: p\ntitle: Mein Paket\ntopic: \[Semester 3, ERP\]\nquestions:/);
+    // Ersetzen ohne Thema: Thema aus der (neuen) Datei gilt
+    assert.equal((await t.custom.upload('anna', packYaml('p', ['q1'], 'Mein Paket'), true)).status, 200);
+    assert.deepEqual(t.store().packs.get('anna/p')!.topic, []);
+    const bad = await t.custom.upload('anna', src, true, 'A / B / C / D / E');
+    assert.equal(bad.status, 422);
+    assert.match(String(bad.body.error), /Ebenen/);
+  } finally {
+    t.cleanup();
+  }
+});

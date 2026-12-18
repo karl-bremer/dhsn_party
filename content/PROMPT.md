@@ -3,7 +3,7 @@
 So geht's:
 1. Den Text unten (ab der Linie) komplett kopieren und in eine KI einfügen (ChatGPT, Claude, …).
 2. Das Vorlesungsskript als Datei anhängen oder den Text darunter einfügen.
-3. Die Platzhalter `<PAKET-ID>` und `<TITEL>` ersetzen, z. B. `erp-kapitel-3` und `ERP Kapitel 3: Beschaffung`. Auf der Website unter **Meine Inhalte** passiert das automatisch über die Felder Titel und Paket-ID.
+3. Die Platzhalter `<PAKET-ID>`, `<TITEL>` und `<THEMA>` ersetzen, z. B. `erp-kapitel-3`, `ERP Kapitel 3: Beschaffung` und `[Semester 3, ERP]` (ohne Thema: die beiden Zeilen mit `<THEMA>` löschen). Auf der Website unter **Meine Inhalte** passiert das automatisch über die Felder.
 4. Die Antwort der KI als `.yaml`-Datei speichern, z. B. `erp-kapitel-3.yaml`.
 5. Auf der Website unter **Meine Inhalte** hochladen. Die Datei wird sofort geprüft, Fehler erscheinen mit
    Zeilennummer (oder die Fehlermeldungen der KI zurückgeben). Für den allgemeinen Pool stattdessen in
@@ -67,6 +67,7 @@ Text mit Doppelpunkt oder Sonderzeichen in Anführungszeichen setzen.
 ```yaml
 pack: <PAKET-ID>
 title: <TITEL>
+topic: <THEMA>
 questions:
   - id: <PAKET-ID>-p2p-schritte
     type: ordered
@@ -96,6 +97,7 @@ questions:
       - { label: Kostenstelle, aliases: [cost center], difficulty: 4, optional: true }
 ```
 
+Erlaubte Felder des Pakets: `pack`, `title`, `topic`, `questions`. Übernimm `pack`, `title` und `topic` genau wie oben angegeben.
 Erlaubte Felder pro Frage: `id`, `type`, `prompt`, `answers`, `explanation`, `source`, `tags`. Keine anderen.
 Erlaubte Felder pro Antwort: `label`, `aliases`, `difficulty`, `optional`. Keine anderen.
 
@@ -107,5 +109,6 @@ Prüfe vor der Ausgabe:
 
 Paket-ID: `<PAKET-ID>`
 Titel: `<TITEL>`
+Thema: `<THEMA>`
 
 Hier ist das Material:

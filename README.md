@@ -33,11 +33,26 @@ Es gibt zwei Pools:
 
 Format und alle Felder erklärt das Beispiel `content/beispiel/erp-beispiel.yaml`, den KI-Prompt enthält `content/PROMPT.md`.
 
+### Themen
+
+Jedes Paket kann ein Thema mit beliebig tiefen Unterthemen haben (höchstens 4 Ebenen):
+
+```yaml
+pack: erp-teil-1
+title: ERP Teil 1
+topic: [Semester 3, ERP]
+questions: ...
+```
+
+Gleich geschriebene Themen werden zusammengefasst ("Semester 3" = "semester 3"). In der Lobby wählt der Host im
+Themenbaum ganze Themen oder einzelne Pakete. Ein gewähltes Thema schließt später hinzugekommene Pakete automatisch ein.
+Community-Pakete erscheinen dort nur mit "Community-Pakete einbeziehen".
+
 ### Community-Pakete hochladen (für alle Nutzer)
 
 Auf der Website oben **Meine Inhalte** (`/inhalte`):
 
-1. **Prompt kopieren**, Platzhalter ersetzen und zusammen mit dem Vorlesungsskript in eine KI geben.
+1. Titel (und optional Thema) eintragen, **Prompt kopieren** und zusammen mit dem Vorlesungsskript in eine KI geben.
 2. Die Antwort als `.yaml`-Datei speichern.
 3. Hochladen. Die Datei wird sofort geprüft, Fehler erscheinen mit Zeilennummer. Gültige Pakete sind sofort spielbar
    (Lobby → „Community“), ohne Freigabe und ohne Neustart.
