@@ -11,8 +11,10 @@ export interface Config {
   contentDir: string;
   /** Cookies nur über HTTPS senden. */
   secureCookies: boolean;
-  /** Admin-Änderungen am Content automatisch per git committen. */
+  /** Admin-Änderungen am allgemeinen Pool (content/general) automatisch per git committen. */
   contentGitCommit: boolean;
+  /** Commits danach pushen (Branch "content"). */
+  contentGitPush: boolean;
   match: MatchOptions;
   defaults: GameSettings;
 }
@@ -29,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     contentDir: resolve(env.CONTENT_DIR || 'content'),
     secureCookies: bool(env.SECURE_COOKIES, env.NODE_ENV === 'production'),
     contentGitCommit: bool(env.CONTENT_GIT_COMMIT, false),
+    contentGitPush: bool(env.CONTENT_GIT_PUSH, false),
     match: {
       exactUpTo: int(env.MATCH_EXACT_UP_TO, DEFAULT_MATCH_OPTIONS.exactUpTo),
       twoErrorsFrom: int(env.MATCH_TWO_ERRORS_FROM, DEFAULT_MATCH_OPTIONS.twoErrorsFrom),

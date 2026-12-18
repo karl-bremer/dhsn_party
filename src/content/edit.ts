@@ -1,7 +1,5 @@
-import { execFile } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
-import { promisify } from 'node:util';
 import { isMap, isScalar, isSeq, parseDocument, type Document, type Scalar, type YAMLMap, type YAMLSeq } from 'yaml';
 import { parsePackSource, type Issue } from './loader.ts';
 import type { MatchOptions } from './match.ts';
@@ -102,9 +100,6 @@ export function applyChangeToSource(source: string, change: ContentChange): { so
 export interface ApplyOptions {
   contentDir: string;
   matchOpts: MatchOptions;
-  gitCommit: boolean;
-  commitMessage: string;
-  author: string;
 }
 
 /** Ändert die Paketdatei, prüft das Ergebnis und schreibt es nur, wenn es fehlerfrei ist. */
@@ -120,17 +115,5 @@ export async function applyChangeToFile(file: string, change: ContentChange, opt
   const tmp = join(dirname(file), `.${basename(file)}.tmp`);
   writeFileSync(tmp, res.source, 'utf8');
   renameSync(tmp, file);
-  if (opts.gitCommit) await gitCommit(opts.contentDir, file, opts.commitMessage, opts.author);
   return { ok: true };
-}
-
-const exec = promisify(execFile);
-
-async function gitCommit(repo: string, file: string, message: string, author: string): Promise<void> {
-  try {
-    await exec('git', ['-C', repo, 'add', '--', file]);
-    await exec('git', ['-C', repo, '-c', `user.name=${author}`, '-c', 'user.email=lern-party@localhost', 'commit', '-m', message, '--', file]);
-  } catch (err) {
-    console.error('Git-Commit der Inhaltsänderung fehlgeschlagen (Datei ist trotzdem gespeichert):', (err as Error).message);
-  }
 }

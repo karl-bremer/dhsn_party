@@ -192,7 +192,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         return json(res, r.status, r.body);
       }
       if (path === '/api/admin/content-issues') {
-        return json(res, 200, { issues: store.issues });
+        return json(res, 200, { issues: store.issues, git: admin.gitStatus() });
+      }
+      if (path === '/api/admin/content/sync' && method === 'POST') {
+        return json(res, 200, await admin.syncGeneral(session.name));
       }
     }
     return json(res, 404, { error: 'Unbekannt.' });

@@ -111,9 +111,6 @@ test('Admin-Änderung an Community-Paket nutzt die lokale Frage-ID', async () =>
     const res = await applyChangeToFile(file, { kind: 'alias', questionId: q.localId, answerId: 'alpha', alias: 'Alfa' }, {
       contentDir: dir,
       matchOpts: DEFAULT_MATCH_OPTIONS,
-      gitCommit: false,
-      commitMessage: '',
-      author: 'anna',
     });
     assert.deepEqual(res, { ok: true });
     assert.ok(readFileSync(file, 'utf8').includes('Alfa'));
