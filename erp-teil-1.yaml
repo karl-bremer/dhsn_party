@@ -1,5 +1,6 @@
 pack: erp-teil-1
 title: 'ERP Teil 1: Grundlagen, Stammdaten und Produktionslogistik'
+topic: [Semester 3, ERP]
 questions:
 - id: erp-teil-1-erp-merkmale
   type: set
