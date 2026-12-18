@@ -55,7 +55,14 @@ a { color: var(--primary); }
   display: flex; align-items: center; gap: var(--gap);
   padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { font-weight: 700; }
+.brand { font-weight: 700; color: var(--text); text-decoration: none; }
+.nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav a { padding: 4px 10px; border-radius: 6px; text-decoration: none; }
+.nav a.active { background: var(--bg); font-weight: 600; color: var(--text); }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .nav-me { display: none; }
+}
 .spacer { flex: 1; }
 
 .card {
@@ -228,3 +235,7 @@ label.check { margin-bottom: 10px; flex-wrap: wrap; }
 .pack-row small { display: block; }
 .badge { display: inline-block; background: var(--primary); color: var(--primary-text); border-radius: 999px; padding: 0 8px; font-size: 0.8rem; margin-left: 6px; }
 .dl { text-decoration: none; margin-left: 4px; }
+.prompt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 var(--gap); margin-top: 8px; }
+.prompt-fields label { margin-bottom: 8px; }
+.prompt-text { width: 100%; margin-top: 8px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.warning-text { color: var(--warn); }

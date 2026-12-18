@@ -352,6 +352,13 @@ export class Hub {
         this.leaveRoom(name);
         conn.send({ t: 'menu' });
         return;
+      case 'close': {
+        const room = this.roomOf(name);
+        if (!room) return conn.send({ t: 'menu' });
+        if (room.host !== name) return conn.send({ t: 'error', message: 'Nur der Host kann den Raum löschen.' });
+        this.closeRoom(room, name);
+        return;
+      }
       default:
         this.roomOf(name)?.handle(name, msg);
     }
@@ -367,6 +374,16 @@ export class Hub {
     if (!room) return;
     room.remove(name);
     if (room.playerCount === 0) this.deleteRoom(room);
+  }
+
+  /** Host löscht den Raum: alle Mitglieder zurück ins Menü, laufendes Spiel wird abgebrochen. */
+  private closeRoom(room: Room, by: string): void {
+    const notice = `${this.deps.displayName(by)} hat den Raum ${room.code} gelöscht.`;
+    for (const n of room.members.keys()) {
+      if (n === by) this.conns.get(n)?.send({ t: 'menu' });
+      else this.conns.get(n)?.send({ t: 'menu', notice });
+    }
+    this.deleteRoom(room);
   }
 
   private roomOf(name: string): Room | undefined {

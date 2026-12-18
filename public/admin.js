@@ -1,3 +1,4 @@
+import { setNav } from './nav.js';
 import { api, esc, fmt, makeToast, mountSuggestions } from './suggestions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -5,11 +6,11 @@ const toast = makeToast($('toast'));
 
 async function init() {
   const me = await api('/api/me');
+  setNav(me.ok ? me.data : null, 'admin');
   if (!me.ok || !me.data.isAdmin) {
     $('denied').classList.remove('hidden');
     return;
   }
-  $('me').textContent = me.data.displayName;
   $('panel').classList.remove('hidden');
   const sugg = mountSuggestions({ list: $('list'), tabs: $('tabs'), base: '/api/admin/suggestions', toast, onChange: loadIssues });
   await Promise.all([sugg.load(), loadIssues()]);

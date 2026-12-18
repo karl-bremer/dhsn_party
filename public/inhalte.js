@@ -1,3 +1,4 @@
+import { setNav } from './nav.js';
 import { T } from './texts.js';
 import { api, esc, fmt, makeToast, mountSuggestions } from './suggestions.js';
 
@@ -15,11 +16,11 @@ let sugg;
 
 async function init() {
   const me = await api('/api/me');
+  setNav(me.ok ? me.data : null, 'content');
   if (!me.ok) {
     $('denied').classList.remove('hidden');
     return;
   }
-  $('me').textContent = me.data.displayName;
   $('panel').classList.remove('hidden');
   sugg = mountSuggestions({ list: $('list'), tabs: $('tabs'), base: '/api/content/suggestions', toast, onChange: loadMine });
   await Promise.all([loadMine(), sugg.load()]);
@@ -27,19 +28,96 @@ async function init() {
 
 // ---------------------------------------------------------------- Prompt
 
-$('copy-prompt').addEventListener('click', async () => {
+const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+let promptTemplate = null;
+let idTouched = false;
+
+/** Wie slugify auf dem Server: Umlaute ausschreiben, alles andere zu Bindestrichen. */
+function slug(s) {
+  return s
+    .toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+}
+
+async function template() {
+  if (promptTemplate !== null) return promptTemplate;
   const res = await fetch('/api/content/prompt', { credentials: 'same-origin' });
-  if (!res.ok) return toast(T.sg_error);
+  if (!res.ok) throw new Error('prompt');
   const full = await res.text();
   // Nur der eigentliche Prompt ab der ersten Linie, ohne die Anleitung darüber.
   const cut = full.search(/^---\s*$/m);
-  const text = cut >= 0 ? full.slice(cut).replace(/^---\s*\n/, '').trimStart() : full;
+  promptTemplate = cut >= 0 ? full.slice(cut).replace(/^---\s*\n/, '').trimStart() : full;
+  return promptTemplate;
+}
+
+function promptValues() {
+  const title = $('p-title').value.trim();
+  const id = $('p-id').value.trim();
+  return { title, id, ok: !!title && ID_RE.test(id) };
+}
+
+function updatePromptFields() {
+  const { id, ok } = promptValues();
+  const hint = $('p-id-hint');
+  const existing = mine.find((p) => p.localId === id);
+  hint.className = id && !ID_RE.test(id) ? 'error' : existing ? 'warning-text' : 'muted';
+  hint.textContent = id && !ID_RE.test(id) ? T.c_fieldIdInvalid : existing ? T.c_fieldIdExists(existing.title) : T.c_fieldIdHint;
+  $('copy-prompt').disabled = !ok;
+  $('show-prompt').disabled = !ok;
+  if (!$('prompt-text').classList.contains('hidden')) fillPrompt();
+}
+
+async function filledPrompt() {
+  const { title, id } = promptValues();
+  // YAML-sicher: Titel in Anführungszeichen, falls nötig
+  const yamlTitle = /^[\p{L}\p{N}][\p{L}\p{N} ._()&+-]*$/u.test(title) ? title : JSON.stringify(title);
+  return (await template()).replaceAll('title: <TITEL>', `title: ${yamlTitle}`).replaceAll('<PAKET-ID>', id).replaceAll('<TITEL>', title);
+}
+
+async function fillPrompt() {
+  $('prompt-text').value = await filledPrompt();
+}
+
+$('p-title').addEventListener('input', () => {
+  if (!idTouched) $('p-id').value = slug($('p-title').value);
+  updatePromptFields();
+});
+$('p-id').addEventListener('input', () => {
+  idTouched = $('p-id').value !== '';
+  updatePromptFields();
+});
+
+$('show-prompt').addEventListener('click', async () => {
+  const ta = $('prompt-text');
+  const show = ta.classList.contains('hidden');
+  if (show) await fillPrompt();
+  ta.classList.toggle('hidden', !show);
+  $('show-prompt').textContent = show ? T.c_hidePrompt : T.c_showPrompt;
+});
+
+$('copy-prompt').addEventListener('click', async () => {
+  let text;
+  try {
+    text = await filledPrompt();
+  } catch {
+    return toast(T.sg_error);
+  }
   try {
     await navigator.clipboard.writeText(text);
     toast(T.c_promptCopied);
   } catch {
-    // Ohne Clipboard-Rechte (z. B. HTTP): Datei herunterladen
-    location.href = '/api/content/prompt?download';
+    // Ohne Clipboard-Rechte (z. B. HTTP ohne localhost): Prompt anzeigen und markieren
+    const ta = $('prompt-text');
+    ta.value = text;
+    ta.classList.remove('hidden');
+    $('show-prompt').textContent = T.c_hidePrompt;
+    ta.select();
+    toast(T.c_copyFailed);
   }
 });
 
@@ -118,6 +196,7 @@ let mine = [];
 async function loadMine() {
   const r = await api('/api/content/mine');
   mine = r.data.packs ?? [];
+  updatePromptFields();
   const n = r.data.openSuggestions ?? 0;
   $('sugg-count').innerHTML = n ? `<span class="badge">${n}</span>` : '';
   $('mine').innerHTML = mine.length

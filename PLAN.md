@@ -93,14 +93,14 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 6: Feedback zur ersten Version
 
-☐ **6.1 Prompt ohne Anfassen**
+☑ **6.1 Prompt ohne Anfassen**
 - Felder Titel, Paket-ID (aus dem Titel vorgeschlagen) und Thema (ab 7.x mit Vorschlägen) auf "Meine Inhalte". "Prompt kopieren" setzt sie ein, Knopf erst aktiv, wenn Titel und ID gültig sind.
 - Prompt prüfen: vollständiges Beispiel, keine Abhängigkeit von der Beispieldatei. Schritt "Beispielpaket herunterladen" entfällt.
 
-☐ **6.2 Einheitliche obere Leiste**
+☑ **6.2 Einheitliche obere Leiste**
 - Ein Modul `public/nav.js` rendert die Leiste auf allen Seiten: "Lern-Party" → Startseite, Spielen, Meine Inhalte, Admin (nur Admins), Name, Abmelden.
 
-☐ **6.3 Raum löschen**
+☑ **6.3 Raum löschen**
 - Neue Nachricht `close` (nur Host): alle Mitglieder zurück ins Menü mit Hinweis, Raum wird entfernt. Host sieht "Raum löschen" (mit Rückfrage), andere "Verlassen".
 - Test in der Raum-Logik.
 

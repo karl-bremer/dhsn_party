@@ -1,4 +1,5 @@
 import { ICONS, T } from './texts.js';
+import { onLogout, setNav } from './nav.js';
 
 // ------------------------------------------------------------------ Hilfen
 const $ = (id) => document.getElementById(id);
@@ -62,10 +63,7 @@ let accessPassword = '';
 
 function showLogin() {
   screen('login');
-  show('logout', false);
-  show('admin-link', false);
-  show('content-link', false);
-  $('me').textContent = '';
+  setNav(null);
   loginStep(1);
 }
 
@@ -142,10 +140,7 @@ $('login-form').addEventListener('submit', async (e) => {
 });
 
 function afterLogin(needsDisclaimer) {
-  $('me').textContent = me.displayName;
-  show('logout');
-  show('admin-link', !!me.isAdmin);
-  show('content-link');
+  setNav(me, 'play');
   loadPacks().then(() => state && render());
   if (needsDisclaimer) return screen('disclaimer');
   connect();
@@ -156,13 +151,11 @@ $('disclaimer-ok').addEventListener('click', async () => {
   connect();
 });
 
-$('logout').addEventListener('click', async () => {
+onLogout(() => {
   if (ws) {
     replaced = true;
     ws.close();
   }
-  await api('/api/logout', {});
-  location.href = '/';
 });
 
 // ------------------------------------------------------------------ WebSocket
@@ -208,6 +201,7 @@ function onMessage(m) {
       }
       history.replaceState(null, '', '/');
       screen('menu');
+      $('menu-error').textContent = m.notice ?? '';
       return;
     case 'room':
       if (pendingJoin && pendingJoin !== m.code) {
@@ -260,7 +254,10 @@ $('join-form').addEventListener('submit', (e) => {
   $('menu-error').textContent = '';
   send({ t: 'join', code: $('join-code').value.trim().toUpperCase() });
 });
-$('lobby-leave').addEventListener('click', () => send({ t: 'leave' }));
+$('lobby-leave').addEventListener('click', () => {
+  if (!isHost()) return send({ t: 'leave' });
+  if (confirm(T.closeRoomConfirm)) send({ t: 'close' });
+});
 $('ended-leave').addEventListener('click', () => send({ t: 'leave' }));
 $('copy-link').addEventListener('click', async () => {
   const link = `${location.origin}/r/${state.code}`;
@@ -303,6 +300,7 @@ function renderLobby() {
   const host = isHost();
   show('start-game', host);
   show('wait-host', !host);
+  $('lobby-leave').textContent = host ? T.closeRoom : T.leave;
   $('start-game').disabled = connected < 2 || state.availableQuestions === 0;
   $('lobby-info').textContent = `${T.questionsAvailable(state.availableQuestions)}${connected < 2 ? ' · ' + T.needPlayers : ''}`;
 }

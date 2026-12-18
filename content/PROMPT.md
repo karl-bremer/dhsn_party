@@ -3,7 +3,7 @@
 So geht's:
 1. Den Text unten (ab der Linie) komplett kopieren und in eine KI einfügen (ChatGPT, Claude, …).
 2. Das Vorlesungsskript als Datei anhängen oder den Text darunter einfügen.
-3. Die Platzhalter `<PAKET-ID>` und `<TITEL>` ersetzen, z. B. `erp-kapitel-3` und `ERP Kapitel 3: Beschaffung`.
+3. Die Platzhalter `<PAKET-ID>` und `<TITEL>` ersetzen, z. B. `erp-kapitel-3` und `ERP Kapitel 3: Beschaffung`. Auf der Website unter **Meine Inhalte** passiert das automatisch über die Felder Titel und Paket-ID.
 4. Die Antwort der KI als `.yaml`-Datei speichern, z. B. `erp-kapitel-3.yaml`.
 5. Auf der Website unter **Meine Inhalte** hochladen. Die Datei wird sofort geprüft, Fehler erscheinen mit
    Zeilennummer (oder die Fehlermeldungen der KI zurückgeben). Für den allgemeinen Pool stattdessen in

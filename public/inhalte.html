@@ -8,12 +8,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" data-t="appName"></a>
-    <span class="muted" data-t="c_title"></span>
-    <span class="spacer"></span>
-    <span id="me" class="muted"></span>
-  </header>
+  <header class="topbar" id="topbar"><a class="brand" href="/">Lern-Party</a></header>
   <main>
     <div id="denied" class="card narrow hidden"><p data-html="c_loginFirst"></p></div>
     <div id="panel" class="hidden">
@@ -23,14 +18,22 @@
         <h2 data-t="c_howTitle"></h2>
         <ol class="steps">
           <li><strong data-t="c_step1"></strong><br><span class="muted" data-t="c_step1Hint"></span>
-            <div class="row">
-              <button id="copy-prompt" type="button" class="primary" data-t="c_copyPrompt"></button>
-              <a class="button" href="/api/content/prompt?download" data-t="c_downloadPrompt"></a>
+            <div class="prompt-fields">
+              <label><span data-t="c_fieldTitle"></span>
+                <input id="p-title" type="text" maxlength="80" autocomplete="off">
+              </label>
+              <label><span data-t="c_fieldId"></span>
+                <input id="p-id" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                <small id="p-id-hint" class="muted" data-t="c_fieldIdHint"></small>
+              </label>
             </div>
+            <div class="row">
+              <button id="copy-prompt" type="button" class="primary" data-t="c_copyPrompt" disabled></button>
+              <button id="show-prompt" type="button" class="link" data-t="c_showPrompt" disabled></button>
+            </div>
+            <textarea id="prompt-text" class="prompt-text hidden" readonly rows="12"></textarea>
           </li>
-          <li><strong data-t="c_step2"></strong><br><span class="muted" data-t="c_step2Hint"></span>
-            <div class="row"><a class="button" href="/api/content/example?download" data-t="c_downloadExample"></a></div>
-          </li>
+          <li><strong data-t="c_step2"></strong><br><span class="muted" data-t="c_step2Hint"></span></li>
           <li><strong data-t="c_step3"></strong><br><span class="muted" data-t="c_step3Hint"></span></li>
         </ol>
       </div>
