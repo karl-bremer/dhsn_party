@@ -1,0 +1,29 @@
+# Prüft die Pakete des allgemeinen Pools mit dem Validator aus main. Kein Deploy.
+name: Inhalte prüfen
+
+on:
+  push:
+    branches: [content]
+  pull_request:
+    branches: [content]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pakete
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run validate -- ../pakete
+        working-directory: app
