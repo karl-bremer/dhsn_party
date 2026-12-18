@@ -257,7 +257,7 @@ Ablauf für Nutzer: Prompt auf der Website kopieren, mit dem Skript in eine KI g
 ### Allgemeiner Pool und Git
 - `content/general/` auf dem Server ist ein Clone **nur** des Branches `content`. Dieser Branch hat keine gemeinsame Historie mit `main` und enthält nur Pakete.
 - Admin-Übernahmen werden dort committet und **gepusht** (`CONTENT_GIT_COMMIT=1`, `CONTENT_GIT_PUSH=1`). Schlägt der Push fehl, bleibt die Änderung lokal gespeichert und committet, der Fehler wird auf der Admin-Seite angezeigt.
-- Admin-Seite: Knopf **"Inhalte aktualisieren"** holt den Branch (`git pull --ff-only`) und lädt die Inhalte neu, ohne Neustart.
+- Admin-Seite: Knopf **"Inhalte aktualisieren"** holt den Branch (lokale, noch nicht gepushte Admin-Commits werden per Rebase darauf gesetzt und nachgepusht; bei einem Konflikt passiert nichts) und lädt die Inhalte neu, ohne Neustart.
 - Pushes auf `content` lösen **keinen** App-Deploy aus.
 - Lokal bearbeitet man den Pool über `git worktree add content/general content`.
 - `main` enthält nur `content/PROMPT.md` und das Beispielpaket als Vorlage.

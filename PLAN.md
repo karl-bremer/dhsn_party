@@ -28,20 +28,20 @@ Status: ☐ offen · ◐ in Arbeit · ☑ erledigt
 
 ## Phase 2: Branch `content` für den allgemeinen Pool
 
-☐ **2.1 Branch anlegen**
+☑ **2.1 Branch anlegen**
 - Orphan-Branch `content` mit den ERP-Paketen (`erp-teil-1..3.yaml`), danach aus `main`/`develop` entfernen.
 - Eigener Workflow auf `content`: checkt zusätzlich `main` aus und führt den Validator aus (kein Deploy).
-- ⚠️ Push des Branches braucht deine Freigabe.
+- Branch ist lokal angelegt. ⚠️ Push nach GitHub braucht deine Freigabe.
 
-☐ **2.2 Push nach Admin-Übernahme**
+☑ **2.2 Push nach Admin-Übernahme**
 - Neue Option `CONTENT_GIT_PUSH=1`: nach dem Commit `git push`. Fehler werden geloggt und auf der Admin-Seite angezeigt.
 - Commits nur für Pakete aus `general`.
 
-☐ **2.3 "Inhalte aktualisieren"**
-- `POST /api/admin/content/pull`: `git pull --ff-only` in `content/general`, danach Reload. Ergebnis (neue Commits, Fehler, Validator-Meldungen) wird angezeigt.
-- Knopf auf der Admin-Seite.
+☑ **2.3 "Inhalte aktualisieren"**
+- `POST /api/admin/content/sync`: fetch + rebase (lokale Admin-Commits bleiben erhalten, bei Konflikt Abbruch ohne Änderung), ausstehende Commits pushen, danach Reload. Ergebnis (neue Commits, Fehler, Validator-Meldungen) wird angezeigt.
+- Knopf auf der Admin-Seite: siehe 4.3.
 
-☐ **2.4 Docker und Doku**
+☑ **2.4 Docker und Doku**
 - `openssh-client` ins Image, Deploy-Key als Read-only-Volume, `GIT_SSH_COMMAND` in `docker-compose.yml`.
 - README: Einrichtung auf der VM (siehe unten), lokales Arbeiten mit `git worktree`.
 

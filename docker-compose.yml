@@ -9,8 +9,11 @@ services:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
+      # Push/Pull des Branches "content" mit dem Deploy-Key (nur nötig mit CONTENT_GIT_PUSH=1)
+      GIT_SSH_COMMAND: "ssh -i /run/secrets/content_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/app/data/known_hosts -o StrictHostKeyChecking=accept-new"
     volumes:
       - ./data:/app/data          # Datenbank + Backups (NICHT löschen)
-      - ./content:/app/content    # Fragenpakete (YAML)
+      - ./content:/app/content    # general/ = Clone des Branches "content", custom/ = Uploads
+      - ./content_key:/run/secrets/content_key:ro   # Deploy-Key (privat), gehört UID 1000, chmod 600
     ports:
       - "127.0.0.1:3000:3000"     # nur lokal; HTTPS macht der Reverse Proxy

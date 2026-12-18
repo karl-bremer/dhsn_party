@@ -2,3 +2,5 @@ node_modules
 data
 .git
 .env
+content_key
+content
